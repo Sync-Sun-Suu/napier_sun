@@ -84,6 +84,7 @@ export const StardustGalaxyCanvas: React.FC<StardustGalaxyCanvasProps> = ({
 
   useEffect(() => {
     stateRef.current = state;
+    soundEngine.setAuroraSound(false);
     soundEngine.setGalaxySound(state.soundEnabled && state.galaxySound);
     soundEngine.setAbyssalSound(state.soundEnabled && state.abyssalSound);
     soundEngine.setBonfireSound(state.soundEnabled && state.bonfireSound);

@@ -1,16 +1,20 @@
 import React from 'react';
 import {
   Clock,
+  CloudRain,
   Code2,
   Compass,
   Fish,
   Flame,
   ImageDown,
+  Orbit,
   RotateCcw,
+  Snowflake,
   Sparkles,
   Stars,
   Timer,
   Waves,
+  Wind,
   X,
 } from 'lucide-react';
 import {
@@ -20,9 +24,12 @@ import {
   COLOR_PALETTES,
   NAPIER_TIMER_SECONDS,
   NapierClockState,
+  SUMIE_AURORA_PRESET,
+  SUMIE_BLACKHOLE_PRESET,
   SUMIE_BONFIRE_PRESET,
   SUMIE_GALAXY_PRESET,
   SUMIE_GOLDEN_PRESET,
+  SUMIE_RAINDROP_PRESET,
 } from '../types/studio';
 import { soundEngine } from '../utils/audio';
 
@@ -101,6 +108,9 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
 }) => {
   if (!isOpen) return null;
 
+  const isBlackhole = state.sceneMode === 'blackhole';
+  const isRaindrop = state.sceneMode === 'raindrop';
+  const isAurora = state.sceneMode === 'aurora';
   const isGalaxy = state.sceneMode === 'galaxy';
   const isAbyssal = state.sceneMode === 'abyssal';
   const isBonfire = state.sceneMode === 'bonfire';
@@ -112,7 +122,13 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
         <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
           <div>
             <h2 className="text-sm font-semibold text-slate-100">
-              {isGalaxy
+              {isBlackhole
+                ? '2.718 事象の地平線と重力レンズのブラックホール (Singularity)'
+                : isRaindrop
+                ? '2.718 琥珀の雨音と発光苔のガラス温室 (Terrarium)'
+                : isAurora
+                ? '2.718 極夜とオーロラの氷結晶時計 (Aurora)'
+                : isGalaxy
                 ? '2.718 星屑の銀河 (Stardust) 調整'
                 : isAbyssal
                 ? '2.718 深海水槽 (Abyssal) 調整'
@@ -132,45 +148,104 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
           </button>
         </div>
 
-        {/* 0. World Mode Switcher (Stardust Galaxy vs Abyssal Aquarium vs Bonfire Clock) */}
-        <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800">
+        {/* 0. 6-World Mode Switcher */}
+        <div className="space-y-1.5 p-1 rounded-xl bg-slate-900 border border-slate-800">
           <button
             type="button"
             onClick={() =>
               onChange((p) => ({
                 ...p,
-                sceneMode: 'galaxy',
-                paletteId: 'stardust_galaxy',
+                sceneMode: 'blackhole',
+                paletteId: 'singularity_horizon',
               }))
             }
-            className={`flex items-center justify-center gap-1 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-              isGalaxy
-                ? 'bg-violet-500/25 text-violet-200 border border-violet-400/50 shadow-sm'
+            className={`w-full flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              isBlackhole
+                ? 'bg-amber-500/25 text-amber-200 border border-amber-400/50 shadow-sm'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            <Stars className="w-3.5 h-3.5 text-violet-300" />
-            <span>🌌 星屑銀河</span>
+            <Orbit className="w-3.5 h-3.5 text-amber-300" />
+            <span>🕳️ 事象の地平線と重力レンズのブラックホール (3D)</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() =>
-              onChange((p) => ({
-                ...p,
-                sceneMode: 'abyssal',
-                paletteId: 'abyssal_garden',
-              }))
-            }
-            className={`flex items-center justify-center gap-1 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-              isAbyssal
-                ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/50 shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <Fish className="w-3.5 h-3.5 text-cyan-300" />
-            <span>🐋 深海水槽</span>
-          </button>
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={() =>
+                onChange((p) => ({
+                  ...p,
+                  sceneMode: 'raindrop',
+                  paletteId: 'raindrop_terrarium',
+                }))
+              }
+              className={`flex items-center justify-center gap-1 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                isRaindrop
+                  ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/50 shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <CloudRain className="w-3.5 h-3.5 text-amber-300" />
+              <span>🌧️ 琥珀雨の温室</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                onChange((p) => ({
+                  ...p,
+                  sceneMode: 'aurora',
+                  paletteId: 'aurora_sanctuary',
+                }))
+              }
+              className={`flex items-center justify-center gap-1 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                isAurora
+                  ? 'bg-teal-500/25 text-teal-200 border border-teal-400/50 shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Snowflake className="w-3.5 h-3.5 text-teal-300" />
+              <span>❄️ 極夜オーロラ</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                onChange((p) => ({
+                  ...p,
+                  sceneMode: 'galaxy',
+                  paletteId: 'stardust_galaxy',
+                }))
+              }
+              className={`flex items-center justify-center gap-1 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                isGalaxy
+                  ? 'bg-violet-500/25 text-violet-200 border border-violet-400/50 shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Stars className="w-3.5 h-3.5 text-violet-300" />
+              <span>🌌 星屑の銀河</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                onChange((p) => ({
+                  ...p,
+                  sceneMode: 'abyssal',
+                  paletteId: 'abyssal_garden',
+                }))
+              }
+              className={`flex items-center justify-center gap-1 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                isAbyssal
+                  ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/50 shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Fish className="w-3.5 h-3.5 text-cyan-300" />
+              <span>🐋 深海水槽</span>
+            </button>
+          </div>
 
           <button
             type="button"
@@ -181,16 +256,247 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                 paletteId: 'napier_gold',
               }))
             }
-            className={`flex items-center justify-center gap-1 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
               isBonfire
                 ? 'bg-amber-500/20 text-amber-200 border border-amber-400/50 shadow-sm'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
             <Flame className="w-3.5 h-3.5 text-amber-400" />
-            <span>🔥 焚き火</span>
+            <span>🔥 焚き火時計 (2D)</span>
           </button>
         </div>
+
+        {/* 1. Black Hole Singularity 3D Relativistic Astrophysics Controls */}
+        {isBlackhole && (
+          <div className="space-y-3.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="flex items-center gap-1.5 text-slate-200 font-semibold">
+                <Orbit className="w-3.5 h-3.5 text-amber-300" />
+                <span>3D重力レンズ・光子球・降着円盤 (一般相対論)</span>
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  onChange((p) => ({
+                    ...p,
+                    cameraMode: p.cameraMode === 'cruise' ? 'free' : 'cruise',
+                  }))
+                }
+                className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer ${
+                  state.cameraMode === 'free'
+                    ? 'bg-amber-400/20 text-amber-200 border-amber-400/50'
+                    : 'bg-slate-900 text-slate-300 border-slate-800'
+                }`}
+              >
+                {state.cameraMode === 'free' ? '視点: 自由航行' : '視点: 軌道観測'}
+              </button>
+            </div>
+
+            <SliderRow
+              label="重力レンズ効果とアインシュタインリング曲率 (Rs = 2GM/c²)"
+              valueText={`${Math.round((state.blackholeLensing ?? 0.9) * 100)} %`}
+              min={0.2}
+              max={1.0}
+              step={0.04}
+              value={state.blackholeLensing ?? 0.9}
+              onChange={(v) =>
+                onChange((p) => ({ ...p, blackholeLensing: v }))
+              }
+            />
+
+            <SliderRow
+              label="降着円盤の相対論的プラズマ粒子数 (RISCO = 3Rs)"
+              valueText={`${state.blackholeAccretionParticles ?? 2800} 粒子`}
+              min={1200}
+              max={4800}
+              step={400}
+              value={state.blackholeAccretionParticles ?? 2800}
+              onChange={(v) =>
+                onChange((p) => ({
+                  ...p,
+                  blackholeAccretionParticles: Math.round(v),
+                }))
+              }
+            />
+
+            <SliderRow
+              label="相対論的ドップラー・ビーミング非対称輝度 (D³⁺ᵃ & Rph=1.5Rs)"
+              valueText={`${Math.round((state.blackholeDopplerBeam ?? 0.86) * 100)} %`}
+              min={0.2}
+              max={1.0}
+              step={0.04}
+              value={state.blackholeDopplerBeam ?? 0.86}
+              onChange={(v) =>
+                onChange((p) => ({ ...p, blackholeDopplerBeam: v }))
+              }
+            />
+
+            <SliderRow
+              label="ホーキング放射の量子対と双極相対論ジェット (TH = ħc³/8πGMkB)"
+              valueText={`${Math.round((state.blackholeHawkingJet ?? 0.84) * 100)} %`}
+              min={0.1}
+              max={1.0}
+              step={0.04}
+              value={state.blackholeHawkingJet ?? 0.84}
+              onChange={(v) =>
+                onChange((p) => ({ ...p, blackholeHawkingJet: v }))
+              }
+            />
+          </div>
+        )}
+
+        {/* 1. Raindrop Terrarium 3D Controls */}
+        {isRaindrop && (
+          <div className="space-y-3.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="flex items-center gap-1.5 text-slate-200 font-semibold">
+                <CloudRain className="w-3.5 h-3.5 text-amber-300" />
+                <span>3Dガラス温室・琥珀の雨粒・発光苔</span>
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  onChange((p) => ({
+                    ...p,
+                    cameraMode: p.cameraMode === 'cruise' ? 'free' : 'cruise',
+                  }))
+                }
+                className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer ${
+                  state.cameraMode === 'free'
+                    ? 'bg-emerald-400/20 text-emerald-200 border-emerald-400/50'
+                    : 'bg-slate-900 text-slate-300 border-slate-800'
+                }`}
+              >
+                {state.cameraMode === 'free' ? '視点: 自由飛行' : '視点: 温室回遊'}
+              </button>
+            </div>
+
+            <SliderRow
+              label="降り注ぐ琥珀と結晶の雨粒数 (Raindrop Density)"
+              valueText={`${state.raindropDensity ?? 220} 粒`}
+              min={80}
+              max={420}
+              step={20}
+              value={state.raindropDensity ?? 220}
+              onChange={(v) =>
+                onChange((p) => ({ ...p, raindropDensity: Math.round(v) }))
+              }
+            />
+
+            <SliderRow
+              label="発光苔と琥珀ランタンの輝き (Bioluminescent Moss)"
+              valueText={`${Math.round((state.raindropMossGlow ?? 0.88) * 100)} %`}
+              min={0.2}
+              max={1.0}
+              step={0.04}
+              value={state.raindropMossGlow ?? 0.88}
+              onChange={(v) =>
+                onChange((p) => ({ ...p, raindropMossGlow: v }))
+              }
+            />
+
+            <SliderRow
+              label="2.718減衰の水面波紋とガラス葉の揺れ (Water Ripples)"
+              valueText={`${Math.round((state.raindropRippleWave ?? 0.85) * 100)} %`}
+              min={0.2}
+              max={1.0}
+              step={0.05}
+              value={state.raindropRippleWave ?? 0.85}
+              onChange={(v) =>
+                onChange((p) => ({ ...p, raindropRippleWave: v }))
+              }
+            />
+
+            <SliderRow
+              label="舞い上がる光胞子と黄金ホタルの数 (Fireflies)"
+              valueText={`${state.raindropFireflyCount ?? 140} 粒`}
+              min={40}
+              max={240}
+              step={20}
+              value={state.raindropFireflyCount ?? 140}
+              onChange={(v) =>
+                onChange((p) => ({ ...p, raindropFireflyCount: Math.round(v) }))
+              }
+            />
+          </div>
+        )}
+
+        {/* 1. Aurora Sanctuary 3D Controls */}
+        {isAurora && (
+          <div className="space-y-3.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="flex items-center gap-1.5 text-slate-200 font-semibold">
+                <Snowflake className="w-3.5 h-3.5 text-emerald-300" />
+                <span>3D極夜オーロラ・氷結晶・月光湖面</span>
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  onChange((p) => ({
+                    ...p,
+                    cameraMode: p.cameraMode === 'cruise' ? 'free' : 'cruise',
+                  }))
+                }
+                className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer ${
+                  state.cameraMode === 'free'
+                    ? 'bg-emerald-400/20 text-emerald-200 border-emerald-400/50'
+                    : 'bg-slate-900 text-slate-300 border-slate-800'
+                }`}
+              >
+                {state.cameraMode === 'free' ? '視点: 自由飛行' : '視点: オーロラ巡回'}
+              </button>
+            </div>
+
+            <SliderRow
+              label="オーロラの光のカーテン層数 (Aurora Curtains)"
+              valueText={`${state.auroraRibbons ?? 4} 層`}
+              min={2}
+              max={6}
+              step={1}
+              value={state.auroraRibbons ?? 4}
+              onChange={(v) =>
+                onChange((p) => ({ ...p, auroraRibbons: Math.round(v) }))
+              }
+            />
+
+            <SliderRow
+              label="舞い降りる六角氷結晶と雪星の数 (Ice Crystals)"
+              valueText={`${state.auroraCrystalCount ?? 360} 個`}
+              min={120}
+              max={720}
+              step={60}
+              value={state.auroraCrystalCount ?? 360}
+              onChange={(v) =>
+                onChange((p) => ({ ...p, auroraCrystalCount: Math.round(v) }))
+              }
+            />
+
+            <SliderRow
+              label="波のように揺れる鼓動と風のうねり (Heartbeat Wave)"
+              valueText={`${Math.round((state.auroraWavePulse ?? 0.82) * 100)} %`}
+              min={0.2}
+              max={1.0}
+              step={0.05}
+              value={state.auroraWavePulse ?? 0.82}
+              onChange={(v) =>
+                onChange((p) => ({ ...p, auroraWavePulse: v }))
+              }
+            />
+
+            <SliderRow
+              label="満月の光輪コロナと鏡の氷湖反射 (Lunar Halo)"
+              valueText={`${Math.round((state.auroraLunarHalo ?? 0.88) * 100)} %`}
+              min={0.1}
+              max={1.0}
+              step={0.05}
+              value={state.auroraLunarHalo ?? 0.88}
+              onChange={(v) =>
+                onChange((p) => ({ ...p, auroraLunarHalo: v }))
+              }
+            />
+          </div>
+        )}
 
         {/* 1A. Stardust Galaxy 3D Spiral Coordinates Controls */}
         {isGalaxy && (
@@ -342,7 +648,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
           </div>
         )}
 
-        {(isGalaxy || isAbyssal) && (
+        {(isBlackhole || isRaindrop || isAurora || isGalaxy || isAbyssal) && (
           <div className="space-y-1.5 pt-1">
             <span className="text-[11px] text-slate-400">
               3D描画クオリティ（iPad・スマホ負荷調整）
@@ -381,7 +687,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
               <span>時計のフォント・ガラス質感</span>
             </span>
             <div className="flex items-center gap-1.5">
-              {(isGalaxy || isAbyssal) && (
+              {(isBlackhole || isRaindrop || isAurora || isGalaxy || isAbyssal) && (
                 <button
                   type="button"
                   onClick={() =>
@@ -476,7 +782,13 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
         <div className="space-y-3">
           <div className="flex items-center justify-between text-xs">
             <span className="flex items-center gap-1.5 text-slate-200 font-semibold">
-              {isGalaxy ? (
+              {isBlackhole ? (
+                <Orbit className="w-3.5 h-3.5 text-amber-300" />
+              ) : isRaindrop ? (
+                <CloudRain className="w-3.5 h-3.5 text-amber-300" />
+              ) : isAurora ? (
+                <Wind className="w-3.5 h-3.5 text-emerald-400" />
+              ) : isGalaxy ? (
                 <Stars className="w-3.5 h-3.5 text-violet-400" />
               ) : isAbyssal ? (
                 <Waves className="w-3.5 h-3.5 text-cyan-400" />
@@ -484,7 +796,13 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                 <Flame className="w-3.5 h-3.5 text-amber-400" />
               )}
               <span>
-                {isGalaxy
+                {isBlackhole
+                  ? '光子球とホーキング放射のプリズム旋律 ＆ 重力波残響'
+                  : isRaindrop
+                  ? '水琴窟とカリンバの雨粒オルゴール ＆ 温室雨音'
+                  : isAurora
+                  ? 'グラスハープと氷風鈴の鼓動旋律 ＆ 極夜残響'
+                  : isGalaxy
                   ? '星屑オルゴール旋律 ＆ 星雲リバーブ'
                   : isAbyssal
                   ? '深海の水音・気泡メロディ ＆ 空間残響'
@@ -493,7 +811,85 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
             </span>
           </div>
 
-          {isGalaxy ? (
+          {isBlackhole ? (
+            <>
+              <SliderRow
+                label="光子球とホーキング放射が奏でるプリズムメロディの量"
+                valueText={`${Math.round((state.blackholeSingularityMelody ?? 0.88) * 100)} %`}
+                min={0.1}
+                max={1.0}
+                step={0.05}
+                value={state.blackholeSingularityMelody ?? 0.88}
+                onChange={(v) =>
+                  onChange((p) => ({ ...p, blackholeSingularityMelody: v }))
+                }
+              />
+
+              <SliderRow
+                label="1/f 事象の地平線の時空潮汐音（0%で背景音オフ・メロディのみ）"
+                valueText={`${Math.round((state.blackholeGravWave ?? 0.24) * 100)} %`}
+                min={0.0}
+                max={1.0}
+                step={0.04}
+                value={state.blackholeGravWave ?? 0.24}
+                onChange={(v) =>
+                  onChange((p) => ({ ...p, blackholeGravWave: v }))
+                }
+              />
+            </>
+          ) : isRaindrop ? (
+            <>
+              <SliderRow
+                label="水琴窟とカリンバが奏でる雨粒メロディの量"
+                valueText={`${Math.round((state.raindropKalimbaMelody ?? 0.86) * 100)} %`}
+                min={0.1}
+                max={1.0}
+                step={0.05}
+                value={state.raindropKalimbaMelody ?? 0.86}
+                onChange={(v) =>
+                  onChange((p) => ({ ...p, raindropKalimbaMelody: v }))
+                }
+              />
+
+              <SliderRow
+                label="1/f ガラス屋根を打つ雨音（0%で雨音オフ・オルゴールのみ）"
+                valueText={`${Math.round((state.raindropShowerIntensity ?? 0.32) * 100)} %`}
+                min={0.0}
+                max={1.0}
+                step={0.04}
+                value={state.raindropShowerIntensity ?? 0.32}
+                onChange={(v) =>
+                  onChange((p) => ({ ...p, raindropShowerIntensity: v }))
+                }
+              />
+            </>
+          ) : isAurora ? (
+            <>
+              <SliderRow
+                label="グラスハープと氷結晶が歌うメロディの量"
+                valueText={`${Math.round((state.auroraHarpMelody ?? 0.85) * 100)} %`}
+                min={0.1}
+                max={1.0}
+                step={0.05}
+                value={state.auroraHarpMelody ?? 0.85}
+                onChange={(v) =>
+                  onChange((p) => ({ ...p, auroraHarpMelody: v }))
+                }
+              />
+
+              <SliderRow
+                label="1/f 極夜の風のそよぎ（0%で風音オフ・氷ハープのみ）"
+                valueText={`${Math.round((state.auroraWindBreeze ?? 0.28) * 100)} %`}
+                min={0.0}
+                max={1.0}
+                step={0.04}
+                value={state.auroraWindBreeze ?? 0.28}
+                onChange={(v) =>
+                  onChange((p) => ({ ...p, auroraWindBreeze: v }))
+                }
+              />
+            </>
+          ) : isGalaxy ? (
             <>
               <SliderRow
                 label="星屑が歌うメロディの量（星座オルゴール頻度）"
@@ -674,16 +1070,31 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                 onChange((p) => ({
                   ...p,
                   ...SUMIE_GOLDEN_PRESET,
-                  ...(p.sceneMode === 'galaxy'
+                  ...(p.sceneMode === 'blackhole'
+                    ? SUMIE_BLACKHOLE_PRESET
+                    : p.sceneMode === 'raindrop'
+                    ? SUMIE_RAINDROP_PRESET
+                    : p.sceneMode === 'aurora'
+                    ? SUMIE_AURORA_PRESET
+                    : p.sceneMode === 'galaxy'
                     ? SUMIE_GALAXY_PRESET
                     : SUMIE_BONFIRE_PRESET),
                   sceneMode: p.sceneMode,
                   paletteId:
-                    p.sceneMode === 'galaxy'
+                    p.sceneMode === 'blackhole'
+                      ? 'singularity_horizon'
+                      : p.sceneMode === 'raindrop'
+                      ? 'raindrop_terrarium'
+                      : p.sceneMode === 'aurora'
+                      ? 'aurora_sanctuary'
+                      : p.sceneMode === 'galaxy'
                       ? 'stardust_galaxy'
                       : p.sceneMode === 'abyssal'
                       ? 'abyssal_garden'
                       : 'napier_gold',
+                  blackholeSound: p.blackholeSound,
+                  raindropSound: p.raindropSound,
+                  auroraSound: p.auroraSound,
                   bonfireSound: p.bonfireSound,
                   abyssalSound: p.abyssalSound,
                   galaxySound: p.galaxySound,
@@ -691,7 +1102,13 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
               }
               className="text-[11px] font-mono text-amber-300 hover:text-amber-200 underline underline-offset-4 cursor-pointer whitespace-nowrap"
             >
-              {isGalaxy
+              {isBlackhole
+                ? '事象の地平線初期設定に戻す'
+                : isRaindrop
+                ? '琥珀雨の温室初期設定に戻す'
+                : isAurora
+                ? '極夜オーロラ初期設定に戻す'
+                : isGalaxy
                 ? 'Sumie銀河設定 (b=0.320·0.4G) に戻す'
                 : 'Sumie黄金設定 (b=0.125·0.85G) に戻す'}
             </button>
@@ -708,7 +1125,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
           />
 
           <SliderRow
-            label="反重力リフト・銀河回転速度 (Anti-Gravity)"
+            label="反重力リフト・浮遊速度 (Anti-Gravity)"
             valueText={`${state.antiGravityLift.toFixed(3)} G`}
             min={0.4}
             max={2.718}

@@ -1,4 +1,4 @@
-export type SceneMode = 'galaxy' | 'abyssal' | 'bonfire';
+export type SceneMode = 'blackhole' | 'raindrop' | 'aurora' | 'galaxy' | 'abyssal' | 'bonfire';
 export type ClockFontStyle = 'sans' | 'serif' | 'mono';
 export type ClockPosition = 'center' | 'top' | 'corner';
 export type AbyssalCameraMode = 'cruise' | 'free';
@@ -32,9 +32,33 @@ export interface NapierClockState {
   galaxySound: boolean;     // procedural Web Audio stardust celesta melody & singing nebula
   galaxyShimmer: number;    // 0.1 to 1.0 how actively & richly the stars sing melodies, default: 0.85
   galaxyNebulaDrone: number;// 0.0 (OFF) to 1.0 background low cosmic hum ("ぶーん"という背景星音), default: 0.12
+  auroraSound: boolean;     // procedural Web Audio glass harp, ice wind chimes & 1/f arctic wind
+  auroraHarpMelody: number; // 0.1 to 1.0 how actively the glass harp & ice crystal chimes sing, default: 0.85
+  auroraWindBreeze: number; // 0.0 (OFF) to 1.0 1/f arctic wind & singing ice resonance, default: 0.28
+  raindropSound: boolean;   // procedural Web Audio amber rain, kalimba & suikinkutsu water-drop music box
+  raindropKalimbaMelody: number; // 0.1 to 1.0 how actively the raindrops sing kalimba & suikinkutsu melodies, default: 0.86
+  raindropShowerIntensity: number; // 0.0 (OFF) to 1.0 1/f gentle greenhouse rain patter on glass roof, default: 0.32
+  blackholeSound: boolean;  // procedural Web Audio Hawking prism chimes, pulsar overtones & spacetime wave
+  blackholeSingularityMelody: number; // 0.1 to 1.0 how actively the photon ring & Hawking radiation sing, default: 0.88
+  blackholeGravWave: number; // 0.0 (OFF) to 1.0 1/f event horizon spacetime tide whisper, default: 0.24
   reverbDepth: number;      // 0.0 to 0.95 spatial cathedral/abyssal/cosmic reverb tail, default: 0.95
   autoChime: boolean;       // gentle periodic e-harmonic glass chime every minute
   harmonicDrone: boolean;   // continuous 2.718s breathing harmonic resonance
+  // 3D Black Hole Singularity (事象の地平線と重力レンズのブラックホール時計) Parameters
+  blackholeLensing: number; // 0.2 to 1.0 General Relativity gravitational lensing & Einstein ring arch (R_s = 2GM/c^2), default: 0.90
+  blackholeAccretionParticles: number; // 1200 to 4800 relativistic accretion disk plasma particles (R_ISCO = 3 R_s), default: 2800
+  blackholeDopplerBeam: number; // 0.2 to 1.0 relativistic Doppler beaming asymmetry & photon sphere (R_ph = 1.5 R_s) glow, default: 0.86
+  blackholeHawkingJet: number; // 0.1 to 1.0 bipolar relativistic jets & quantum Hawking radiation pair emission, default: 0.84
+  // 3D Raindrop Terrarium (琥珀の雨音と発光苔のガラス温室時計) Parameters
+  raindropDensity: number;  // 80 to 420 falling amber & crystal raindrops, default: 220
+  raindropMossGlow: number; // 0.2 to 1.0 bioluminescent emerald moss & amber lantern warmth, default: 0.88
+  raindropFireflyCount: number; // 40 to 240 rising glowing spores & fireflies released by ripples, default: 140
+  raindropRippleWave: number; // 0.2 to 1.0 e^(-t/2.718) water ripple rings & glass leaf sway, default: 0.85
+  // 3D Aurora Sanctuary (極夜とオーロラの氷結晶時計) Parameters
+  auroraRibbons: number;    // 2 to 6 layered 3D aurora curtains, default: 4
+  auroraWavePulse: number;  // 0.2 to 1.0 wave undulation & heartbeat melody sync, default: 0.82
+  auroraCrystalCount: number; // 120 to 720 drifting hexagonal ice crystals & snow stars, default: 360
+  auroraLunarHalo: number;  // 0.1 to 1.0 full moon corona & frozen mirror lake reflection, default: 0.88
   // 3D Stardust Galaxy (星屑の銀河) Parameters
   galaxyStars: number;      // 1200 to 6000 swirling star coordinates, Sumie preset: 2800
   galaxyArms: number;       // 2 to 6 logarithmic spiral arms, Sumie preset: 2
@@ -62,6 +86,30 @@ export interface NapierClockState {
 export const NAPIER_TIMER_SECONDS = 27 * 60 + 18; // 27分18秒 (2.718)
 
 export const COLOR_PALETTES: ColorPalette[] = [
+  {
+    id: 'singularity_horizon',
+    name: '事象の地平線 (Singularity)',
+    primary: '#f59e0b',
+    secondary: '#38bdf8',
+    accent: '#fde68a',
+    canvasBg: '#030309',
+  },
+  {
+    id: 'raindrop_terrarium',
+    name: '琥珀雨と発光苔 (Terrarium)',
+    primary: '#34d399',
+    secondary: '#fbbf24',
+    accent: '#6ee7b7',
+    canvasBg: '#04100d',
+  },
+  {
+    id: 'aurora_sanctuary',
+    name: '極夜オーロラ (Aurora)',
+    primary: '#34d399',
+    secondary: '#38bdf8',
+    accent: '#c084fc',
+    canvasBg: '#020813',
+  },
   {
     id: 'stardust_galaxy',
     name: '星屑の銀河 (Stardust)',
@@ -120,17 +168,17 @@ export const COLOR_PALETTES: ColorPalette[] = [
   },
 ];
 
-// Sumie's Golden Preset (with her discovered Stardust Galaxy settings from screenshots!)
+// Sumie & Argon's Golden Preset (starts on Singularity_horizon with b=0.272 & 0.718G while keeping all 6 worlds ready!)
 export const SUMIE_GOLDEN_PRESET: Omit<
   NapierClockState,
   'timerActive' | 'timerRemainingSec' | 'timerTotalSec'
 > = {
-  sceneMode: 'galaxy',
-  paletteId: 'stardust_galaxy',
+  sceneMode: 'blackhole',
+  paletteId: 'singularity_horizon',
   isPlaying: true,
   soundEnabled: true,
-  spiralExponent: 0.32,
-  antiGravityLift: 0.4,
+  spiralExponent: 0.272,
+  antiGravityLift: 0.718,
   filamentWeb: 15,
   tactileGrain: 0.35,
   bonfireSway: true,
@@ -141,9 +189,30 @@ export const SUMIE_GOLDEN_PRESET: Omit<
   galaxySound: false,
   galaxyShimmer: 0.85,
   galaxyNebulaDrone: 0.12,
+  auroraSound: false,
+  auroraHarpMelody: 0.85,
+  auroraWindBreeze: 0.28,
+  raindropSound: false,
+  raindropKalimbaMelody: 0.86,
+  raindropShowerIntensity: 0.32,
+  blackholeSound: false,
+  blackholeSingularityMelody: 0.9,
+  blackholeGravWave: 0.18,
   reverbDepth: 0.95,
   autoChime: true,
   harmonicDrone: false,
+  blackholeLensing: 0.92,
+  blackholeAccretionParticles: 3200,
+  blackholeDopplerBeam: 0.88,
+  blackholeHawkingJet: 0.86,
+  raindropDensity: 220,
+  raindropMossGlow: 0.88,
+  raindropFireflyCount: 140,
+  raindropRippleWave: 0.85,
+  auroraRibbons: 4,
+  auroraWavePulse: 0.82,
+  auroraCrystalCount: 360,
+  auroraLunarHalo: 0.88,
   galaxyStars: 2800,
   galaxyArms: 2,
   galaxyCoreGlow: 1.0,
@@ -182,5 +251,43 @@ export const SUMIE_GALAXY_PRESET = {
   reverbDepth: 0.95,
   galaxyShimmer: 0.85,
   galaxyNebulaDrone: 0.12,
+  clockFont: 'serif' as ClockFontStyle,
+};
+
+export const SUMIE_AURORA_PRESET = {
+  auroraRibbons: 4,
+  auroraWavePulse: 0.82,
+  auroraCrystalCount: 360,
+  auroraLunarHalo: 0.88,
+  auroraHarpMelody: 0.85,
+  auroraWindBreeze: 0.28,
+  glassFrost: 0.12,
+  reverbDepth: 0.95,
+  clockFont: 'serif' as ClockFontStyle,
+};
+
+export const SUMIE_RAINDROP_PRESET = {
+  raindropDensity: 220,
+  raindropMossGlow: 0.88,
+  raindropFireflyCount: 140,
+  raindropRippleWave: 0.85,
+  raindropKalimbaMelody: 0.86,
+  raindropShowerIntensity: 0.32,
+  glassFrost: 0.12,
+  reverbDepth: 0.95,
+  clockFont: 'serif' as ClockFontStyle,
+};
+
+export const SUMIE_BLACKHOLE_PRESET = {
+  blackholeLensing: 0.92,
+  blackholeAccretionParticles: 3200,
+  blackholeDopplerBeam: 0.88,
+  blackholeHawkingJet: 0.86,
+  blackholeSingularityMelody: 0.9,
+  blackholeGravWave: 0.18,
+  spiralExponent: 0.272,
+  antiGravityLift: 0.718,
+  glassFrost: 0.12,
+  reverbDepth: 0.95,
   clockFont: 'serif' as ClockFontStyle,
 };

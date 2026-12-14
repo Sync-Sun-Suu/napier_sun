@@ -75,6 +75,9 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
   }, [state.soundEnabled, state.isPlaying, state.harmonicDrone]);
 
   useEffect(() => {
+    soundEngine.setAuroraSound(false);
+    soundEngine.setGalaxySound(false);
+    soundEngine.setAbyssalSound(false);
     const shouldPlayBonfire = state.soundEnabled && state.isPlaying && state.bonfireSound;
     soundEngine.setBonfireSound(shouldPlayBonfire);
     return () => {

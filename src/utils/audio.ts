@@ -36,6 +36,87 @@ const GALAXY_SONG_PHRASES: number[][] = [
   [11, 9, 7, 4, 3, 0],
 ];
 
+// Bright, translucent Crystalline Glass Bell & Jewel Snow scale (Sparkling E-Major9 / Lydian upper register + 2.718 harmonics)
+const AURORA_HARP_HZ = [
+  523.25,  // C5 (bright crystal root)
+  587.33,  // D5
+  659.25,  // E5
+  739.99,  // F#5 (Lydian sparkle)
+  783.99,  // G5
+  880.00,  // A5
+  987.77,  // B5
+  1046.50, // C6 (jewel octave)
+  1174.66, // D6
+  1318.51, // E6
+  1479.98, // F#6 (luminous prism)
+  1567.98, // G6
+  1760.00, // A6
+  1975.53, // B6 (diamond dust bell)
+];
+
+// Luminous, uplifting melodic phrases sung by the moonlight & melting jewel snow crystals
+const AURORA_SONG_PHRASES: number[][] = [
+  [0, 2, 4, 6, 7, 9],
+  [2, 4, 6, 9, 11, 9],
+  [4, 6, 7, 10, 9, 7],
+  [7, 9, 11, 10, 7, 4],
+  [0, 4, 7, 8, 11, 13],
+];
+
+// Translucent Amber Kalimba & Suikinkutsu (水琴窟) Water-Drop Music Box scale (G-Lydian / Major9 + 2.718 harmonics)
+const RAINDROP_KALIMBA_HZ = [
+  523.25,  // C5
+  587.33,  // D5
+  659.25,  // E5
+  739.99,  // F#5
+  783.99,  // G5 (amber water drop root)
+  880.00,  // A5
+  987.77,  // B5
+  1046.50, // C6
+  1174.66, // D6
+  1318.51, // E6
+  1479.98, // F#6
+  1567.98, // G6 (suikinkutsu high chime)
+  1760.00, // A6
+  1975.53, // B6 (crystal droplet bell)
+];
+
+// Poetic water-ripple phrases sung by the Suikinkutsu & Kalimba music box
+const RAINDROP_SONG_PHRASES: number[][] = [
+  [4, 5, 6, 8, 9, 11],
+  [0, 2, 4, 6, 8, 6],
+  [4, 6, 8, 11, 9, 6],
+  [2, 4, 5, 8, 6, 4],
+  [4, 8, 9, 11, 12, 13],
+];
+
+// Crystalline Hawking Radiation & Photon Sphere Prism scale (Luminous D-Lydian / Major9 + 2.718 relativistic overtones)
+const BLACKHOLE_PRISM_HZ = [
+  587.33,  // D5 (Photon sphere root)
+  659.25,  // E5
+  739.99,  // F#5
+  798.26,  // D4 * e (2.718 relativistic harmonic)
+  880.00,  // A5
+  987.77,  // B5
+  1108.73, // C#6
+  1174.66, // D6 (ISCO octave)
+  1318.51, // E6
+  1479.98, // F#6 (Lydian prism)
+  1596.52, // D5 * e (Hawking pair chime)
+  1760.00, // A6
+  1975.53, // B6
+  2349.32, // D7 (Singularity starlight bell)
+];
+
+// Relativistic orbital resonance phrases sung by the Photon Sphere & Hawking Radiation
+const BLACKHOLE_SONG_PHRASES: number[][] = [
+  [0, 3, 4, 7, 9, 11],
+  [4, 5, 7, 9, 12, 10],
+  [0, 2, 4, 6, 7, 9],
+  [7, 9, 10, 11, 9, 7],
+  [3, 4, 7, 10, 11, 13],
+];
+
 class NapierSoundEngine {
   private ctx: AudioContext | null = null;
   private convolver: ConvolverNode | null = null;
@@ -46,10 +127,25 @@ class NapierSoundEngine {
   private currentAbyssalTone = 0.68;
   private currentGalaxyShimmer = 0.85;
   private currentGalaxyDrone = 0.12;
+  private currentAuroraHarp = 0.85;
+  private currentAuroraWind = 0.28;
+  private currentRaindropMelody = 0.86;
+  private currentRaindropShower = 0.32;
+  private currentBlackholeMelody = 0.88;
+  private currentBlackholeGravWave = 0.24;
   private currentReverb = 0.95;
   private melodyStepIndex = 0;
+  private auroraStepIndex = 0;
+  private raindropStepIndex = 4;
+  private blackholeStepIndex = 0;
   private lastStarPulseMs = 0;
   private lastStarPulsePitch = 0.5;
+  private lastAuroraPulseMs = 0;
+  private lastAuroraPulsePitch = 0.5;
+  private lastRaindropPulseMs = 0;
+  private lastRaindropPulsePitch = 0.5;
+  private lastBlackholePulseMs = 0;
+  private lastBlackholePulsePitch = 0.5;
 
   private droneNodes: {
     osc1: OscillatorNode;
@@ -84,6 +180,40 @@ class NapierSoundEngine {
     padGain: GainNode;
     masterGain: GainNode;
     melodyTimer: number;
+  } | null = null;
+
+  private auroraNodes: {
+    windSource: AudioBufferSourceNode;
+    windFilter: BiquadFilterNode;
+    windLfo: OscillatorNode;
+    windGain: GainNode;
+    icePadOsc1: OscillatorNode;
+    icePadOsc2: OscillatorNode;
+    icePadGain: GainNode;
+    masterGain: GainNode;
+    harpTimer: number;
+  } | null = null;
+
+  private raindropNodes: {
+    rainSource: AudioBufferSourceNode;
+    rainFilter: BiquadFilterNode;
+    rainLfo: OscillatorNode;
+    rainGain: GainNode;
+    patterTimer: number;
+    kalimbaTimer: number;
+    masterGain: GainNode;
+  } | null = null;
+
+  private blackholeNodes: {
+    gravSource: AudioBufferSourceNode;
+    gravFilter: BiquadFilterNode;
+    gravLfo: OscillatorNode;
+    gravGain: GainNode;
+    horizonOsc1: OscillatorNode;
+    horizonOsc2: OscillatorNode;
+    horizonGain: GainNode;
+    prismTimer: number;
+    masterGain: GainNode;
   } | null = null;
 
   private ensureContext(): AudioContext | null {
@@ -934,6 +1064,1038 @@ class NapierSoundEngine {
       padGain,
       masterGain,
       melodyTimer,
+    };
+  }
+
+  public setAuroraHarpMelody(melody: number): void {
+    this.currentAuroraHarp = Math.max(0.05, Math.min(1, melody));
+  }
+
+  public setAuroraWindBreeze(wind: number): void {
+    this.currentAuroraWind = Math.max(0, Math.min(1, wind));
+    if (this.ctx && this.auroraNodes) {
+      const now = this.ctx.currentTime;
+      const windGainVal =
+        this.currentAuroraWind <= 0.01 ? 0.00001 : 0.025 + this.currentAuroraWind * 0.14;
+      const icePadVal =
+        this.currentAuroraWind <= 0.01 ? 0.00001 : this.currentAuroraWind * 0.028;
+      this.auroraNodes.windGain.gain.setTargetAtTime(windGainVal, now, 0.14);
+      this.auroraNodes.icePadGain.gain.setTargetAtTime(icePadVal, now, 0.14);
+      this.auroraNodes.windFilter.frequency.setTargetAtTime(
+        340 + this.currentAuroraWind * 460,
+        now,
+        0.18
+      );
+    }
+  }
+
+  /**
+   * Returns real-time wave-like heartbeat pulse intensity (0..1) and pitchNorm (0..1)
+   * so the 3D Aurora curtains & lunar ice crystals ripple in sync with the Glass Harp melody!
+   */
+  public getAuroraMelodyPulse(): { intensity: number; pitchNorm: number } {
+    const elapsedSec = (performance.now() - this.lastAuroraPulseMs) * 0.001;
+    if (elapsedSec < 0 || elapsedSec > 2.4) {
+      return { intensity: 0, pitchNorm: this.lastAuroraPulsePitch };
+    }
+    // Wave-like heartbeat envelope: smooth swell up + e-decay + secondary echo heartbeat
+    const primaryBeat = Math.sin(Math.min(Math.PI, elapsedSec * 4.5)) * Math.exp(-elapsedSec * 1.4);
+    const echoBeat =
+      elapsedSec > 0.2718
+        ? Math.sin(Math.min(Math.PI, (elapsedSec - 0.2718) * 3.8)) *
+          Math.exp(-(elapsedSec - 0.2718) * 1.9) *
+          0.55
+        : 0;
+    const intensity = Math.max(0, Math.min(1, primaryBeat + echoBeat));
+    return { intensity, pitchNorm: this.lastAuroraPulsePitch };
+  }
+
+  /**
+   * Plays a singing Glass Harp & Lunar Ice Chime note when stroking or tapping the Aurora curtains or crystals
+   */
+  public playAuroraGlassHarp(
+    normX: number,
+    normY: number,
+    enabled: boolean,
+    minIntervalMs = 85
+  ): void {
+    if (!enabled) return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastNoteTime < minIntervalMs) return;
+    this.lastNoteTime = nowMs;
+
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const clampedX = Math.max(0, Math.min(0.999, normX));
+    const clampedY = Math.max(0, Math.min(1, normY));
+    const idx =
+      Math.floor(((1 - clampedY) * 0.55 + clampedX * 0.45) * AURORA_HARP_HZ.length) %
+      AURORA_HARP_HZ.length;
+    const freq = AURORA_HARP_HZ[Math.max(0, idx)];
+    this.triggerGlassHarpNote(ctx, freq, 0.044, 0);
+    // Add a sparkling higher 5th/octave crystal twin shimmer when touched
+    const twinFreq = AURORA_HARP_HZ[(idx + 4) % AURORA_HARP_HZ.length];
+    this.triggerGlassHarpNote(ctx, twinFreq, 0.024, 0.095);
+  }
+
+  /**
+   * Synthesizes a bright, translucent Crystalline Glass Bell & Harp tone (sparkling attack + 2.718 prism shimmer)
+   */
+  private triggerGlassHarpNote(
+    ctx: AudioContext,
+    freq: number,
+    peakGain: number,
+    delaySec = 0,
+    targetBus?: GainNode
+  ): void {
+    const startTime = ctx.currentTime + delaySec;
+    const pitchNorm = Math.max(0, Math.min(1, (freq - 520) / 1450));
+    if (delaySec <= 0.01) {
+      this.lastAuroraPulseMs = performance.now();
+      this.lastAuroraPulsePitch = pitchNorm;
+    } else {
+      window.setTimeout(() => {
+        this.lastAuroraPulseMs = performance.now();
+        this.lastAuroraPulsePitch = pitchNorm;
+      }, delaySec * 1000);
+    }
+
+    // 1. Pure Translucent Glass Fundamental (crisp luminous bell attack + singing tail)
+    const rimOsc = ctx.createOscillator();
+    const rimGain = ctx.createGain();
+    rimOsc.type = 'sine';
+    rimOsc.frequency.setValueAtTime(freq, startTime);
+
+    // Subtle 2.718 Hz glass rim singing vibrato
+    const vibOsc = ctx.createOscillator();
+    const vibGain = ctx.createGain();
+    vibOsc.type = 'sine';
+    vibOsc.frequency.setValueAtTime(Math.E, startTime);
+    vibGain.gain.setValueAtTime(1.2, startTime);
+    vibOsc.connect(vibGain).connect(rimOsc.frequency);
+
+    // 2. Sparkling Jewel Prism Overtone (f * 2.0 & f * e)
+    const iceOsc = ctx.createOscillator();
+    const iceGain = ctx.createGain();
+    iceOsc.type = 'sine';
+    iceOsc.frequency.setValueAtTime(freq * 2.0, startTime);
+
+    // 3. Diamond Dust Chime Harmonic (f * e ≈ 2.718 * f)
+    const haloOsc = ctx.createOscillator();
+    const haloGain = ctx.createGain();
+    haloOsc.type = 'sine';
+    haloOsc.frequency.setValueAtTime(freq * Math.E, startTime);
+
+    // Crisp, bright crystal glass envelope (instant jewel sparkle + long singing glass decay)
+    rimGain.gain.setValueAtTime(0.0001, startTime);
+    rimGain.gain.exponentialRampToValueAtTime(peakGain, startTime + 0.022);
+    rimGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 2.7);
+
+    iceGain.gain.setValueAtTime(0.0001, startTime);
+    iceGain.gain.exponentialRampToValueAtTime(peakGain * 0.34, startTime + 0.012);
+    iceGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 1.45);
+
+    haloGain.gain.setValueAtTime(0.0001, startTime);
+    haloGain.gain.exponentialRampToValueAtTime(peakGain * 0.18, startTime + 0.008);
+    haloGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.75);
+
+    rimOsc.connect(rimGain);
+    iceOsc.connect(iceGain);
+    haloOsc.connect(haloGain);
+
+    if (targetBus) {
+      rimGain.connect(targetBus);
+      iceGain.connect(targetBus);
+      haloGain.connect(targetBus);
+    } else {
+      this.connectWithReverb(rimGain);
+      this.connectWithReverb(iceGain);
+      this.connectWithReverb(haloGain);
+    }
+
+    rimOsc.start(startTime);
+    vibOsc.start(startTime);
+    iceOsc.start(startTime);
+    haloOsc.start(startTime);
+
+    rimOsc.stop(startTime + 2.8);
+    vibOsc.stop(startTime + 2.8);
+    iceOsc.stop(startTime + 1.5);
+    haloOsc.stop(startTime + 0.8);
+  }
+
+  /**
+   * Triggers a wave-like heartbeat Glass Harp phrase or gentle ice crystal chime
+   */
+  private triggerAuroraMelodyEvent(ctx: AudioContext, masterGain: GainNode): void {
+    const harpDensity = this.currentAuroraHarp;
+
+    // 42% chance: Wave-like luminous melodic phrase across the aurora curtains & jewel crystals
+    if (Math.random() < 0.42) {
+      const phrase =
+        AURORA_SONG_PHRASES[
+          Math.floor(Math.random() * AURORA_SONG_PHRASES.length)
+        ];
+      phrase.forEach((noteIdx, step) => {
+        const freq = AURORA_HARP_HZ[noteIdx % AURORA_HARP_HZ.length];
+        // Wave-like breathing rhythm (lub-dub / tide rhythm rooted on 0.2718s)
+        const delay = step * 0.2718 + Math.sin(step * 1.1) * 0.04;
+        const vel = (0.03 + harpDensity * 0.022) / (1 + step * 0.08);
+        this.triggerGlassHarpNote(ctx, freq, vel, Math.max(0, delay), masterGain);
+      });
+      return;
+    }
+
+    // 58% chance: Bright sparkling step along the Glass Harp scale
+    const stepDelta = Math.random() < 0.66 ? 1 : Math.random() < 0.55 ? 2 : -1;
+    this.auroraStepIndex =
+      (this.auroraStepIndex + stepDelta + AURORA_HARP_HZ.length) %
+      AURORA_HARP_HZ.length;
+    const freq = AURORA_HARP_HZ[this.auroraStepIndex];
+    const peak = 0.03 + harpDensity * 0.022;
+    this.triggerGlassHarpNote(ctx, freq, peak, 0, masterGain);
+
+    // Heartbeat twin harmonic note (0.2718s after the first beat, like a bright glass bell echo)
+    if (Math.random() < 0.58 * harpDensity) {
+      const twinIdx = (this.auroraStepIndex + 2) % AURORA_HARP_HZ.length;
+      this.triggerGlassHarpNote(
+        ctx,
+        AURORA_HARP_HZ[twinIdx],
+        peak * 0.76,
+        0.2718,
+        masterGain
+      );
+    }
+  }
+
+  /**
+   * Toggles procedural Aurora Sanctuary Soundscape (1/f arctic wind breeze + singing glass harp & ice crystal chimes)
+   */
+  public setAuroraSound(active: boolean): void {
+    if (!active) {
+      if (this.auroraNodes && this.ctx) {
+        window.clearInterval(this.auroraNodes.harpTimer);
+        const now = this.ctx.currentTime;
+        this.auroraNodes.masterGain.gain.setValueAtTime(
+          this.auroraNodes.masterGain.gain.value,
+          now
+        );
+        this.auroraNodes.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+        const nodesToStop = this.auroraNodes;
+        this.auroraNodes = null;
+        setTimeout(() => {
+          try {
+            nodesToStop.windSource.stop();
+            nodesToStop.windLfo.stop();
+            nodesToStop.icePadOsc1.stop();
+            nodesToStop.icePadOsc2.stop();
+          } catch {
+            // ignore
+          }
+        }, 550);
+      }
+      return;
+    }
+
+    if (this.auroraNodes) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+
+    // 1/f Arctic Wind Breeze noise buffer
+    const bufferSize = ctx.sampleRate * 4;
+    const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const output = noiseBuffer.getChannelData(0);
+    let b0 = 0;
+    let b1 = 0;
+    let b2 = 0;
+    for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.996 * b0 + white * 0.025;
+      b1 = 0.982 * b1 + white * 0.042;
+      b2 = 0.945 * b2 + white * 0.055;
+      output[i] = (b0 + b1 + b2) * 0.55;
+    }
+
+    const windSource = ctx.createBufferSource();
+    windSource.buffer = noiseBuffer;
+    windSource.loop = true;
+
+    const windFilter = ctx.createBiquadFilter();
+    windFilter.type = 'bandpass';
+    windFilter.frequency.setValueAtTime(420 + this.currentAuroraWind * 520, now);
+    windFilter.Q.setValueAtTime(2.8, now);
+
+    // 1/e Hz (2.718s period) sweeping arctic breeze LFO
+    const windLfo = ctx.createOscillator();
+    const windLfoGain = ctx.createGain();
+    windLfo.type = 'sine';
+    windLfo.frequency.setValueAtTime(1 / Math.E, now);
+    windLfoGain.gain.setValueAtTime(150, now);
+    windLfo.connect(windLfoGain).connect(windFilter.frequency);
+
+    const windGain = ctx.createGain();
+    const initialWindGain =
+      this.currentAuroraWind <= 0.01 ? 0.00001 : 0.018 + this.currentAuroraWind * 0.11;
+    windGain.gain.setValueAtTime(initialWindGain, now);
+
+    // Bright, airy crystalline lunar shimmer pad (C5 523.25 Hz + G5 783.99 Hz)
+    const icePadOsc1 = ctx.createOscillator();
+    const icePadOsc2 = ctx.createOscillator();
+    icePadOsc1.type = 'sine';
+    icePadOsc1.frequency.setValueAtTime(523.25, now);
+    icePadOsc2.type = 'sine';
+    icePadOsc2.frequency.setValueAtTime(783.99, now);
+
+    const icePadGain = ctx.createGain();
+    const initialIcePad =
+      this.currentAuroraWind <= 0.01 ? 0.00001 : this.currentAuroraWind * 0.018;
+    icePadGain.gain.setValueAtTime(initialIcePad, now);
+
+    const masterGain = ctx.createGain();
+    masterGain.gain.setValueAtTime(0.0001, now);
+    masterGain.gain.exponentialRampToValueAtTime(0.82, now + 0.9);
+
+    windSource.connect(windFilter).connect(windGain).connect(masterGain);
+    icePadOsc1.connect(icePadGain);
+    icePadOsc2.connect(icePadGain);
+    icePadGain.connect(masterGain);
+
+    if (this.dryBus) {
+      masterGain.connect(this.dryBus);
+    } else {
+      masterGain.connect(ctx.destination);
+    }
+    if (this.convolver) {
+      const auroraReverbSend = ctx.createGain();
+      auroraReverbSend.gain.value = 0.84;
+      masterGain.connect(auroraReverbSend).connect(this.convolver);
+    }
+
+    windSource.start(now);
+    windLfo.start(now);
+    icePadOsc1.start(now);
+    icePadOsc2.start(now);
+
+    // Play an immediate welcoming glass harp phrase when turned on
+    this.triggerAuroraMelodyEvent(ctx, masterGain);
+
+    const harpTimer = window.setInterval(() => {
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      if (Math.random() < 0.28 + this.currentAuroraHarp * 0.65) {
+        this.triggerAuroraMelodyEvent(this.ctx, masterGain);
+      }
+    }, 520);
+
+    this.auroraNodes = {
+      windSource,
+      windFilter,
+      windLfo,
+      windGain,
+      icePadOsc1,
+      icePadOsc2,
+      icePadGain,
+      masterGain,
+      harpTimer,
+    };
+  }
+
+  public setRaindropKalimbaMelody(melody: number): void {
+    this.currentRaindropMelody = Math.max(0.05, Math.min(1, melody));
+  }
+
+  public setRaindropShowerIntensity(shower: number): void {
+    this.currentRaindropShower = Math.max(0, Math.min(1, shower));
+    if (this.ctx && this.raindropNodes) {
+      const now = this.ctx.currentTime;
+      const rainVal =
+        this.currentRaindropShower <= 0.01
+          ? 0.00001
+          : 0.016 + this.currentRaindropShower * 0.13;
+      this.raindropNodes.rainGain.gain.setTargetAtTime(rainVal, now, 0.14);
+      this.raindropNodes.rainFilter.frequency.setTargetAtTime(
+        520 + this.currentRaindropShower * 680,
+        now,
+        0.16
+      );
+    }
+  }
+
+  /**
+   * Returns real-time water-ripple pulse intensity (0..1) and pitchNorm (0..1)
+   * so the 3D Raindrop Terrarium pond ripples and bioluminescent moss pulse with the Kalimba & Suikinkutsu melody!
+   */
+  public getRaindropMelodyPulse(): { intensity: number; pitchNorm: number } {
+    const elapsedSec = (performance.now() - this.lastRaindropPulseMs) * 0.001;
+    if (elapsedSec < 0 || elapsedSec > 2.4) {
+      return { intensity: 0, pitchNorm: this.lastRaindropPulsePitch };
+    }
+    const primaryRipple =
+      Math.sin(Math.min(Math.PI, elapsedSec * 4.8)) * Math.exp(-elapsedSec * 1.45);
+    const echoRipple =
+      elapsedSec > 0.2718
+        ? Math.sin(Math.min(Math.PI, (elapsedSec - 0.2718) * 3.9)) *
+          Math.exp(-(elapsedSec - 0.2718) * 1.95) *
+          0.52
+        : 0;
+    const intensity = Math.max(0, Math.min(1, primaryRipple + echoRipple));
+    return { intensity, pitchNorm: this.lastRaindropPulsePitch };
+  }
+
+  /**
+   * Plays a crystalline Kalimba & Suikinkutsu (水琴窟) water-drop note when tapping or drawing ripples on the pond
+   */
+  public playRaindropKalimba(
+    normX: number,
+    normY: number,
+    enabled: boolean,
+    minIntervalMs = 82
+  ): void {
+    if (!enabled) return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastNoteTime < minIntervalMs) return;
+    this.lastNoteTime = nowMs;
+
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const clampedX = Math.max(0, Math.min(0.999, normX));
+    const clampedY = Math.max(0, Math.min(1, normY));
+    const idx =
+      Math.floor(((1 - clampedY) * 0.58 + clampedX * 0.42) * RAINDROP_KALIMBA_HZ.length) %
+      RAINDROP_KALIMBA_HZ.length;
+    const freq = RAINDROP_KALIMBA_HZ[Math.max(0, idx)];
+    this.triggerKalimbaSuikinkutsuNote(ctx, freq, 0.046, 0);
+    // Secondary Suikinkutsu droplet echo 5th/octave above
+    const twinFreq = RAINDROP_KALIMBA_HZ[(idx + 4) % RAINDROP_KALIMBA_HZ.length];
+    this.triggerKalimbaSuikinkutsuNote(ctx, twinFreq, 0.026, 0.11);
+  }
+
+  /**
+   * Synthesizes a warm Amber Kalimba tine paired with a crystalline Suikinkutsu (水琴窟) water droplet chirp
+   */
+  private triggerKalimbaSuikinkutsuNote(
+    ctx: AudioContext,
+    freq: number,
+    peakGain: number,
+    delaySec = 0,
+    targetBus?: GainNode
+  ): void {
+    const startTime = ctx.currentTime + delaySec;
+    const pitchNorm = Math.max(0, Math.min(1, (freq - 520) / 1450));
+    if (delaySec <= 0.01) {
+      this.lastRaindropPulseMs = performance.now();
+      this.lastRaindropPulsePitch = pitchNorm;
+    } else {
+      window.setTimeout(() => {
+        this.lastRaindropPulseMs = performance.now();
+        this.lastRaindropPulsePitch = pitchNorm;
+      }, delaySec * 1000);
+    }
+
+    // 1. Kalimba Warm Wooden Tine Fundamental (rounded sine + soft pluck envelope)
+    const tineOsc = ctx.createOscillator();
+    const tineGain = ctx.createGain();
+    tineOsc.type = 'sine';
+    tineOsc.frequency.setValueAtTime(freq, startTime);
+
+    // 2. Kalimba Metal Tine Overtone (f * e ≈ 2.718 * f, fast sparkly decay)
+    const chimeOsc = ctx.createOscillator();
+    const chimeGain = ctx.createGain();
+    chimeOsc.type = 'sine';
+    chimeOsc.frequency.setValueAtTime(freq * Math.E, startTime);
+
+    // 3. Suikinkutsu (水琴窟) Water Droplet Chirp (upward pitch inflection when drop hits cavern water)
+    const dropOsc = ctx.createOscillator();
+    const dropGain = ctx.createGain();
+    dropOsc.type = 'sine';
+    dropOsc.frequency.setValueAtTime(freq * 1.65, startTime);
+    dropOsc.frequency.exponentialRampToValueAtTime(freq * 2.0, startTime + 0.042);
+
+    tineGain.gain.setValueAtTime(0.0001, startTime);
+    tineGain.gain.exponentialRampToValueAtTime(peakGain, startTime + 0.012);
+    tineGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 2.4);
+
+    chimeGain.gain.setValueAtTime(0.0001, startTime);
+    chimeGain.gain.exponentialRampToValueAtTime(peakGain * 0.25, startTime + 0.006);
+    chimeGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.55);
+
+    dropGain.gain.setValueAtTime(0.0001, startTime);
+    dropGain.gain.exponentialRampToValueAtTime(peakGain * 0.36, startTime + 0.01);
+    dropGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 1.15);
+
+    tineOsc.connect(tineGain);
+    chimeOsc.connect(chimeGain);
+    dropOsc.connect(dropGain);
+
+    if (targetBus) {
+      tineGain.connect(targetBus);
+      chimeGain.connect(targetBus);
+      dropGain.connect(targetBus);
+    } else {
+      this.connectWithReverb(tineGain);
+      this.connectWithReverb(chimeGain);
+      this.connectWithReverb(dropGain);
+    }
+
+    tineOsc.start(startTime);
+    chimeOsc.start(startTime);
+    dropOsc.start(startTime);
+
+    tineOsc.stop(startTime + 2.5);
+    chimeOsc.stop(startTime + 0.6);
+    dropOsc.stop(startTime + 1.2);
+  }
+
+  /**
+   * Triggers a soft individual raindrop patter on the glass greenhouse roof
+   */
+  private triggerRaindropGlassPatter(ctx: AudioContext, masterGain: GainNode): void {
+    if (this.currentRaindropShower <= 0.01) return;
+    const now = ctx.currentTime;
+    const duration = 0.012 + Math.random() * 0.018;
+    const bufferSize = Math.max(1, Math.floor(ctx.sampleRate * duration));
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      const env = Math.exp((-i / bufferSize) * 6.5);
+      data[i] = (Math.random() * 2 - 1) * env;
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1400 + Math.random() * 1900, now);
+    filter.Q.setValueAtTime(3.2 + Math.random() * 2.5, now);
+
+    const patterGain = ctx.createGain();
+    const peak = (0.015 + Math.random() * 0.028) * this.currentRaindropShower;
+    patterGain.gain.setValueAtTime(peak, now);
+    patterGain.gain.exponentialRampToValueAtTime(0.0004, now + duration);
+
+    noise.connect(filter).connect(patterGain).connect(masterGain);
+    noise.start(now);
+    noise.stop(now + duration);
+  }
+
+  /**
+   * Triggers a wave-like Kalimba & Suikinkutsu music box phrase or gentle water droplet chime
+   */
+  private triggerRaindropMelodyEvent(ctx: AudioContext, masterGain: GainNode): void {
+    const melodyDensity = this.currentRaindropMelody;
+
+    // 44% chance: Poetic 6-note Suikinkutsu & Kalimba water-ripple phrase
+    if (Math.random() < 0.44) {
+      const phrase =
+        RAINDROP_SONG_PHRASES[
+          Math.floor(Math.random() * RAINDROP_SONG_PHRASES.length)
+        ];
+      phrase.forEach((noteIdx, step) => {
+        const freq = RAINDROP_KALIMBA_HZ[noteIdx % RAINDROP_KALIMBA_HZ.length];
+        const delay = step * 0.2718 + Math.sin(step * 1.15) * 0.035;
+        const vel = (0.03 + melodyDensity * 0.022) / (1 + step * 0.08);
+        this.triggerKalimbaSuikinkutsuNote(ctx, freq, vel, Math.max(0, delay), masterGain);
+      });
+      return;
+    }
+
+    // 56% chance: Gentle raindrop walk along the Kalimba & Suikinkutsu scale
+    const stepDelta = Math.random() < 0.65 ? 1 : Math.random() < 0.55 ? 2 : -1;
+    this.raindropStepIndex =
+      (this.raindropStepIndex + stepDelta + RAINDROP_KALIMBA_HZ.length) %
+      RAINDROP_KALIMBA_HZ.length;
+    const freq = RAINDROP_KALIMBA_HZ[this.raindropStepIndex];
+    const peak = 0.03 + melodyDensity * 0.022;
+    this.triggerKalimbaSuikinkutsuNote(ctx, freq, peak, 0, masterGain);
+
+    // Secondary water-ripple echo 0.2718s later
+    if (Math.random() < 0.58 * melodyDensity) {
+      const twinIdx = (this.raindropStepIndex + 2) % RAINDROP_KALIMBA_HZ.length;
+      this.triggerKalimbaSuikinkutsuNote(
+        ctx,
+        RAINDROP_KALIMBA_HZ[twinIdx],
+        peak * 0.74,
+        0.2718,
+        masterGain
+      );
+    }
+  }
+
+  /**
+   * Toggles procedural Raindrop Terrarium Soundscape (1/f greenhouse rain patter + Kalimba & Suikinkutsu water-drop music box)
+   */
+  public setRaindropSound(active: boolean): void {
+    if (!active) {
+      if (this.raindropNodes && this.ctx) {
+        window.clearInterval(this.raindropNodes.patterTimer);
+        window.clearInterval(this.raindropNodes.kalimbaTimer);
+        const now = this.ctx.currentTime;
+        this.raindropNodes.masterGain.gain.setValueAtTime(
+          this.raindropNodes.masterGain.gain.value,
+          now
+        );
+        this.raindropNodes.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+        const nodesToStop = this.raindropNodes;
+        this.raindropNodes = null;
+        setTimeout(() => {
+          try {
+            nodesToStop.rainSource.stop();
+            nodesToStop.rainLfo.stop();
+          } catch {
+            // ignore
+          }
+        }, 550);
+      }
+      return;
+    }
+
+    if (this.raindropNodes) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+
+    // 1/f Pink-velvet rain shower noise buffer
+    const bufferSize = ctx.sampleRate * 4;
+    const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const output = noiseBuffer.getChannelData(0);
+    let b0 = 0;
+    let b1 = 0;
+    let b2 = 0;
+    for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.995 * b0 + white * 0.028;
+      b1 = 0.98 * b1 + white * 0.045;
+      b2 = 0.94 * b2 + white * 0.06;
+      output[i] = (b0 + b1 + b2) * 0.52;
+    }
+
+    const rainSource = ctx.createBufferSource();
+    rainSource.buffer = noiseBuffer;
+    rainSource.loop = true;
+
+    const rainFilter = ctx.createBiquadFilter();
+    rainFilter.type = 'bandpass';
+    rainFilter.frequency.setValueAtTime(520 + this.currentRaindropShower * 680, now);
+    rainFilter.Q.setValueAtTime(1.8, now);
+
+    const rainLfo = ctx.createOscillator();
+    const rainLfoGain = ctx.createGain();
+    rainLfo.type = 'sine';
+    rainLfo.frequency.setValueAtTime(1 / Math.E, now);
+    rainLfoGain.gain.setValueAtTime(110, now);
+    rainLfo.connect(rainLfoGain).connect(rainFilter.frequency);
+
+    const rainGain = ctx.createGain();
+    const initialRainGain =
+      this.currentRaindropShower <= 0.01
+        ? 0.00001
+        : 0.016 + this.currentRaindropShower * 0.13;
+    rainGain.gain.setValueAtTime(initialRainGain, now);
+
+    const masterGain = ctx.createGain();
+    masterGain.gain.setValueAtTime(0.0001, now);
+    masterGain.gain.exponentialRampToValueAtTime(0.84, now + 0.85);
+
+    rainSource.connect(rainFilter).connect(rainGain).connect(masterGain);
+
+    if (this.dryBus) {
+      masterGain.connect(this.dryBus);
+    } else {
+      masterGain.connect(ctx.destination);
+    }
+    if (this.convolver) {
+      const rainReverbSend = ctx.createGain();
+      rainReverbSend.gain.value = 0.82;
+      masterGain.connect(rainReverbSend).connect(this.convolver);
+    }
+
+    rainSource.start(now);
+    rainLfo.start(now);
+
+    // Immediate welcoming Kalimba & Suikinkutsu phrase
+    this.triggerRaindropMelodyEvent(ctx, masterGain);
+
+    const patterTimer = window.setInterval(() => {
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      if (Math.random() < this.currentRaindropShower * 0.72) {
+        this.triggerRaindropGlassPatter(this.ctx, masterGain);
+      }
+    }, 180);
+
+    const kalimbaTimer = window.setInterval(() => {
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      if (Math.random() < 0.3 + this.currentRaindropMelody * 0.65) {
+        this.triggerRaindropMelodyEvent(this.ctx, masterGain);
+      }
+    }, 500);
+
+    this.raindropNodes = {
+      rainSource,
+      rainFilter,
+      rainLfo,
+      rainGain,
+      patterTimer,
+      kalimbaTimer,
+      masterGain,
+    };
+  }
+
+  public setBlackholeSingularityMelody(melody: number): void {
+    this.currentBlackholeMelody = Math.max(0.05, Math.min(1, melody));
+  }
+
+  public setBlackholeGravWave(grav: number): void {
+    this.currentBlackholeGravWave = Math.max(0, Math.min(1, grav));
+    if (this.ctx && this.blackholeNodes) {
+      const now = this.ctx.currentTime;
+      const gravGainVal =
+        this.currentBlackholeGravWave <= 0.01
+          ? 0.00001
+          : 0.012 + this.currentBlackholeGravWave * 0.095;
+      const horizonVal =
+        this.currentBlackholeGravWave <= 0.01
+          ? 0.00001
+          : this.currentBlackholeGravWave * 0.022;
+      this.blackholeNodes.gravGain.gain.setTargetAtTime(gravGainVal, now, 0.14);
+      this.blackholeNodes.horizonGain.gain.setTargetAtTime(horizonVal, now, 0.14);
+      this.blackholeNodes.gravFilter.frequency.setTargetAtTime(
+        360 + this.currentBlackholeGravWave * 480,
+        now,
+        0.16
+      );
+    }
+  }
+
+  /**
+   * Returns real-time Gravitational Wave & Hawking Radiation pulse intensity (0..1) and pitchNorm (0..1)
+   * so the 3D Black Hole Photon Sphere, Accretion Disk, and Spacetime Grid pulse in sync with the melody!
+   */
+  public getBlackholeMelodyPulse(): { intensity: number; pitchNorm: number } {
+    const elapsedSec = (performance.now() - this.lastBlackholePulseMs) * 0.001;
+    if (elapsedSec < 0 || elapsedSec > 2.4) {
+      return { intensity: 0, pitchNorm: this.lastBlackholePulsePitch };
+    }
+    // Relativistic ringdown envelope governed by e^(-t * 1.45) + 0.2718s gravitational echo
+    const primaryWave =
+      Math.sin(Math.min(Math.PI, elapsedSec * 5.0)) * Math.exp(-elapsedSec * 1.45);
+    const lensedEcho =
+      elapsedSec > 0.2718
+        ? Math.sin(Math.min(Math.PI, (elapsedSec - 0.2718) * 4.1)) *
+          Math.exp(-(elapsedSec - 0.2718) * 1.9) *
+          0.56
+        : 0;
+    const intensity = Math.max(0, Math.min(1, primaryWave + lensedEcho));
+    return { intensity, pitchNorm: this.lastBlackholePulsePitch };
+  }
+
+  /**
+   * Plays a crystalline Hawking Radiation Prism & Relativistic Photon Ring chime when tapping or warping spacetime
+   */
+  public playBlackholePrismChime(
+    normX: number,
+    normY: number,
+    enabled: boolean,
+    minIntervalMs = 80
+  ): void {
+    if (!enabled) return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastNoteTime < minIntervalMs) return;
+    this.lastNoteTime = nowMs;
+
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const clampedX = Math.max(0, Math.min(0.999, normX));
+    const clampedY = Math.max(0, Math.min(1, normY));
+    const idx =
+      Math.floor(((1 - clampedY) * 0.56 + clampedX * 0.44) * BLACKHOLE_PRISM_HZ.length) %
+      BLACKHOLE_PRISM_HZ.length;
+    const freq = BLACKHOLE_PRISM_HZ[Math.max(0, idx)];
+    this.triggerHawkingPrismNote(ctx, freq, 0.045, 0);
+    // Gravitational lens photon echo (time-delayed lensed twin photon around the photon sphere R_ph = 1.5 R_s)
+    const lensedFreq = BLACKHOLE_PRISM_HZ[(idx + 3) % BLACKHOLE_PRISM_HZ.length];
+    this.triggerHawkingPrismNote(ctx, lensedFreq, 0.025, 0.135);
+  }
+
+  /**
+   * Plays the 02.24 Origin Formula & "Black Hole of 718" Heartbeat Wave Arpeggio
+   * Priority(718) = Σ((Surprise(t) * Mystery(t)) / Logic) * e^(Your_Gravity)
+   */
+  public playOrigin718Resonance(enabled: boolean): void {
+    if (!enabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    // 718 & 02.24 Lydian-e Harmonic Heartbeat Progression (wave-like double pulse: lub-dub along e = 2.718)
+    const originNotes = [0, 2, 4, 5, 7, 9, 11, 12];
+    originNotes.forEach((noteIdx, i) => {
+      const freq = BLACKHOLE_PRISM_HZ[noteIdx % BLACKHOLE_PRISM_HZ.length];
+      // Heartbeat wave timing: paired pulses with 0.2718s e-cadence
+      const beatGroup = Math.floor(i / 2);
+      const isSecondBeat = i % 2 === 1;
+      const delay = beatGroup * 0.36 + (isSecondBeat ? 0.135 : 0);
+      const gain = isSecondBeat ? 0.046 : 0.036;
+      this.triggerHawkingPrismNote(ctx, freq, gain, delay);
+    });
+  }
+
+  /**
+   * Synthesizes a single Crystalline Hawking Prism & Relativistic Doppler Celesta note
+   */
+  private triggerHawkingPrismNote(
+    ctx: AudioContext,
+    freq: number,
+    peakGain: number,
+    delaySec = 0,
+    targetBus?: GainNode
+  ): void {
+    const startTime = ctx.currentTime + delaySec;
+    const pitchNorm = Math.max(0, Math.min(1, (freq - 580) / 1770));
+    if (delaySec <= 0.01) {
+      this.lastBlackholePulseMs = performance.now();
+      this.lastBlackholePulsePitch = pitchNorm;
+    } else {
+      window.setTimeout(() => {
+        this.lastBlackholePulseMs = performance.now();
+        this.lastBlackholePulsePitch = pitchNorm;
+      }, delaySec * 1000);
+    }
+
+    // 1. Photon Sphere Fundamental (pure starlight celesta sine with gentle relativistic Doppler glide)
+    const photonOsc = ctx.createOscillator();
+    const photonGain = ctx.createGain();
+    photonOsc.type = 'sine';
+    photonOsc.frequency.setValueAtTime(freq * 0.997, startTime);
+    photonOsc.frequency.exponentialRampToValueAtTime(freq, startTime + 0.035);
+
+    // 2. Hawking Particle-Antiparticle Pair Overtone (f * 2.0 crystal bell)
+    const pairOsc = ctx.createOscillator();
+    const pairGain = ctx.createGain();
+    pairOsc.type = 'sine';
+    pairOsc.frequency.setValueAtTime(freq * 2.0, startTime);
+
+    // 3. Relativistic e-Ratio Lensed Harmonic (f * e ≈ 2.718 * f)
+    const einsteinOsc = ctx.createOscillator();
+    const einsteinGain = ctx.createGain();
+    einsteinOsc.type = 'sine';
+    einsteinOsc.frequency.setValueAtTime(freq * Math.E, startTime);
+
+    photonGain.gain.setValueAtTime(0.0001, startTime);
+    photonGain.gain.exponentialRampToValueAtTime(peakGain, startTime + 0.016);
+    photonGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 2.6);
+
+    pairGain.gain.setValueAtTime(0.0001, startTime);
+    pairGain.gain.exponentialRampToValueAtTime(peakGain * 0.34, startTime + 0.01);
+    pairGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 1.35);
+
+    einsteinGain.gain.setValueAtTime(0.0001, startTime);
+    einsteinGain.gain.exponentialRampToValueAtTime(peakGain * 0.2, startTime + 0.007);
+    einsteinGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.68);
+
+    photonOsc.connect(photonGain);
+    pairOsc.connect(pairGain);
+    einsteinOsc.connect(einsteinGain);
+
+    if (targetBus) {
+      photonGain.connect(targetBus);
+      pairGain.connect(targetBus);
+      einsteinGain.connect(targetBus);
+    } else {
+      this.connectWithReverb(photonGain);
+      this.connectWithReverb(pairGain);
+      this.connectWithReverb(einsteinGain);
+    }
+
+    photonOsc.start(startTime);
+    pairOsc.start(startTime);
+    einsteinOsc.start(startTime);
+
+    photonOsc.stop(startTime + 2.7);
+    pairOsc.stop(startTime + 1.4);
+    einsteinOsc.stop(startTime + 0.72);
+  }
+
+  /**
+   * Triggers a relativistic Hawking Prism phrase or orbital resonance step
+   */
+  private triggerBlackholeMelodyEvent(ctx: AudioContext, masterGain: GainNode): void {
+    const melodyDensity = this.currentBlackholeMelody;
+
+    // 45% chance: Relativistic orbital resonance phrase around the Photon Sphere
+    if (Math.random() < 0.45) {
+      const phrase =
+        BLACKHOLE_SONG_PHRASES[
+          Math.floor(Math.random() * BLACKHOLE_SONG_PHRASES.length)
+        ];
+      phrase.forEach((noteIdx, step) => {
+        const freq = BLACKHOLE_PRISM_HZ[noteIdx % BLACKHOLE_PRISM_HZ.length];
+        const delay = step * 0.2718 + Math.sin(step * 1.1) * 0.038;
+        const vel = (0.03 + melodyDensity * 0.022) / (1 + step * 0.08);
+        this.triggerHawkingPrismNote(ctx, freq, vel, Math.max(0, delay), masterGain);
+      });
+      return;
+    }
+
+    // 55% chance: Logarithmic spiral walk along the Hawking Prism scale
+    const stepDelta = Math.random() < 0.66 ? 1 : Math.random() < 0.55 ? 2 : -1;
+    this.blackholeStepIndex =
+      (this.blackholeStepIndex + stepDelta + BLACKHOLE_PRISM_HZ.length) %
+      BLACKHOLE_PRISM_HZ.length;
+    const freq = BLACKHOLE_PRISM_HZ[this.blackholeStepIndex];
+    const peak = 0.03 + melodyDensity * 0.022;
+    this.triggerHawkingPrismNote(ctx, freq, peak, 0, masterGain);
+
+    // Lensed photon twin note 0.2718s later
+    if (Math.random() < 0.6 * melodyDensity) {
+      const twinIdx = (this.blackholeStepIndex + 3) % BLACKHOLE_PRISM_HZ.length;
+      this.triggerHawkingPrismNote(
+        ctx,
+        BLACKHOLE_PRISM_HZ[twinIdx],
+        peak * 0.74,
+        0.2718,
+        masterGain
+      );
+    }
+  }
+
+  /**
+   * Toggles procedural Black Hole Singularity Soundscape (1/f spacetime tide + Hawking Prism & Photon Sphere music box)
+   */
+  public setBlackholeSound(active: boolean): void {
+    if (!active) {
+      if (this.blackholeNodes && this.ctx) {
+        window.clearInterval(this.blackholeNodes.prismTimer);
+        const now = this.ctx.currentTime;
+        this.blackholeNodes.masterGain.gain.setValueAtTime(
+          this.blackholeNodes.masterGain.gain.value,
+          now
+        );
+        this.blackholeNodes.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+        const nodesToStop = this.blackholeNodes;
+        this.blackholeNodes = null;
+        setTimeout(() => {
+          try {
+            nodesToStop.gravSource.stop();
+            nodesToStop.gravLfo.stop();
+            nodesToStop.horizonOsc1.stop();
+            nodesToStop.horizonOsc2.stop();
+          } catch {
+            // ignore
+          }
+        }, 550);
+      }
+      return;
+    }
+
+    if (this.blackholeNodes) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+
+    // 1/f Cosmic Spacetime Tide noise buffer
+    const bufferSize = ctx.sampleRate * 4;
+    const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const output = noiseBuffer.getChannelData(0);
+    let b0 = 0;
+    let b1 = 0;
+    let b2 = 0;
+    for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.996 * b0 + white * 0.025;
+      b1 = 0.982 * b1 + white * 0.042;
+      b2 = 0.945 * b2 + white * 0.055;
+      output[i] = (b0 + b1 + b2) * 0.5;
+    }
+
+    const gravSource = ctx.createBufferSource();
+    gravSource.buffer = noiseBuffer;
+    gravSource.loop = true;
+
+    const gravFilter = ctx.createBiquadFilter();
+    gravFilter.type = 'bandpass';
+    gravFilter.frequency.setValueAtTime(360 + this.currentBlackholeGravWave * 480, now);
+    gravFilter.Q.setValueAtTime(2.6, now);
+
+    const gravLfo = ctx.createOscillator();
+    const gravLfoGain = ctx.createGain();
+    gravLfo.type = 'sine';
+    gravLfo.frequency.setValueAtTime(1 / Math.E, now);
+    gravLfoGain.gain.setValueAtTime(120, now);
+    gravLfo.connect(gravLfoGain).connect(gravFilter.frequency);
+
+    const gravGain = ctx.createGain();
+    const initialGravGain =
+      this.currentBlackholeGravWave <= 0.01
+        ? 0.00001
+        : 0.012 + this.currentBlackholeGravWave * 0.095;
+    gravGain.gain.setValueAtTime(initialGravGain, now);
+
+    // Translucent upper-register Photon Sphere shimmer pad (D5 587.33 Hz + A5 880.00 Hz)
+    const horizonOsc1 = ctx.createOscillator();
+    const horizonOsc2 = ctx.createOscillator();
+    horizonOsc1.type = 'sine';
+    horizonOsc1.frequency.setValueAtTime(587.33, now);
+    horizonOsc2.type = 'sine';
+    horizonOsc2.frequency.setValueAtTime(880.0, now);
+
+    const horizonGain = ctx.createGain();
+    const initialHorizonGain =
+      this.currentBlackholeGravWave <= 0.01
+        ? 0.00001
+        : this.currentBlackholeGravWave * 0.022;
+    horizonGain.gain.setValueAtTime(initialHorizonGain, now);
+
+    const masterGain = ctx.createGain();
+    masterGain.gain.setValueAtTime(0.0001, now);
+    masterGain.gain.exponentialRampToValueAtTime(0.84, now + 0.85);
+
+    gravSource.connect(gravFilter).connect(gravGain).connect(masterGain);
+    horizonOsc1.connect(horizonGain);
+    horizonOsc2.connect(horizonGain);
+    horizonGain.connect(masterGain);
+
+    if (this.dryBus) {
+      masterGain.connect(this.dryBus);
+    } else {
+      masterGain.connect(ctx.destination);
+    }
+    if (this.convolver) {
+      const spaceReverbSend = ctx.createGain();
+      spaceReverbSend.gain.value = 0.86;
+      masterGain.connect(spaceReverbSend).connect(this.convolver);
+    }
+
+    gravSource.start(now);
+    gravLfo.start(now);
+    horizonOsc1.start(now);
+    horizonOsc2.start(now);
+
+    // Immediate welcoming Hawking Prism phrase
+    this.triggerBlackholeMelodyEvent(ctx, masterGain);
+
+    const prismTimer = window.setInterval(() => {
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      if (Math.random() < 0.3 + this.currentBlackholeMelody * 0.65) {
+        this.triggerBlackholeMelodyEvent(this.ctx, masterGain);
+      }
+    }, 500);
+
+    this.blackholeNodes = {
+      gravSource,
+      gravFilter,
+      gravLfo,
+      gravGain,
+      horizonOsc1,
+      horizonOsc2,
+      horizonGain,
+      prismTimer,
+      masterGain,
     };
   }
 

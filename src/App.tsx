@@ -5,23 +5,30 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  CloudRain,
   Download,
   EyeOff,
   Fish,
   Flame,
   Maximize,
+  Orbit,
   SlidersHorizontal,
   Smartphone,
+  Snowflake,
   Sparkles,
   Stars,
   Timer,
   Waves,
+  Wind,
   X,
 } from 'lucide-react';
 import { AbyssalAquariumCanvas } from './components/AbyssalAquariumCanvas';
+import { AuroraSanctuaryCanvas } from './components/AuroraSanctuaryCanvas';
+import { BlackHoleSingularityCanvas } from './components/BlackHoleSingularityCanvas';
 import { ControlDeck } from './components/ControlDeck';
 import { HtmlSourceModal } from './components/HtmlSourceModal';
 import { InteractiveCanvas } from './components/InteractiveCanvas';
+import { RaindropTerrariumCanvas } from './components/RaindropTerrariumCanvas';
 import { StardustGalaxyCanvas } from './components/StardustGalaxyCanvas';
 import {
   NAPIER_TIMER_SECONDS,
@@ -56,6 +63,9 @@ export default function App() {
 
   const canvasElementRef = useRef<HTMLCanvasElement | null>(null);
 
+  const isBlackhole = clockState.sceneMode === 'blackhole';
+  const isRaindrop = clockState.sceneMode === 'raindrop';
+  const isAurora = clockState.sceneMode === 'aurora';
   const isGalaxy = clockState.sceneMode === 'galaxy';
   const isAbyssal = clockState.sceneMode === 'abyssal';
   const isBonfire = clockState.sceneMode === 'bonfire';
@@ -131,7 +141,13 @@ export default function App() {
 
   const handleDownloadHtml = useCallback(() => {
     const filename =
-      clockState.sceneMode === 'galaxy'
+      clockState.sceneMode === 'blackhole'
+        ? 'blackhole-2718-singularity.html'
+        : clockState.sceneMode === 'raindrop'
+        ? 'raindrop-2718-terrarium.html'
+        : clockState.sceneMode === 'aurora'
+        ? 'aurora-2718-sanctuary.html'
+        : clockState.sceneMode === 'galaxy'
         ? 'galaxy-2718-stardust.html'
         : clockState.sceneMode === 'abyssal'
         ? 'abyssal-2718-aquarium.html'
@@ -152,7 +168,13 @@ export default function App() {
     const canvas = canvasElementRef.current;
     if (!canvas) return;
     const filename =
-      clockState.sceneMode === 'galaxy'
+      clockState.sceneMode === 'blackhole'
+        ? 'blackhole-2718-singularity.png'
+        : clockState.sceneMode === 'raindrop'
+        ? 'raindrop-2718-terrarium.png'
+        : clockState.sceneMode === 'aurora'
+        ? 'aurora-2718-sanctuary.png'
+        : clockState.sceneMode === 'galaxy'
         ? 'galaxy-2718-stardust.png'
         : clockState.sceneMode === 'abyssal'
         ? 'abyssal-2718-aquarium.png'
@@ -183,7 +205,13 @@ export default function App() {
       setClockState((prev) => {
         if (prev.sceneMode === targetMode) return prev;
         const nextPalette =
-          targetMode === 'galaxy'
+          targetMode === 'blackhole'
+            ? 'singularity_horizon'
+            : targetMode === 'raindrop'
+            ? 'raindrop_terrarium'
+            : targetMode === 'aurora'
+            ? 'aurora_sanctuary'
+            : targetMode === 'galaxy'
             ? 'stardust_galaxy'
             : targetMode === 'abyssal'
             ? 'abyssal_garden'
@@ -196,7 +224,13 @@ export default function App() {
         };
       });
       showToast(
-        targetMode === 'galaxy'
+        targetMode === 'blackhole'
+          ? '🕳️ 2.718 事象の地平線と重力レンズのブラックホール時計 (Singularity_horizon) に切り替えました'
+          : targetMode === 'raindrop'
+          ? '🌧️ 2.718 琥珀の雨音と発光苔のガラス温室時計 (Raindrop_terrarium) に切り替えました'
+          : targetMode === 'aurora'
+          ? '❄️ 2.718 極夜とオーロラの氷結晶時計 (Aurora_sanctuary) に切り替えました'
+          : targetMode === 'galaxy'
           ? '🌌 2.718 星屑の銀河 (Stardust_galaxy) に切り替えました'
           : targetMode === 'abyssal'
           ? '🐋 2.718 深海水槽 (Abyssal_garden) に切り替えました'
@@ -207,10 +241,10 @@ export default function App() {
   );
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-[#040611] text-slate-100 flex flex-col">
+    <div className="relative w-screen h-screen overflow-hidden bg-[#020813] text-slate-100 flex flex-col">
       {/* Minimal Floating Top Bar (Hidden when in pure ambient mode) */}
       {!uiHidden && (
-        <header className="fixed top-0 inset-x-0 z-30 flex items-center justify-between gap-6 px-5 py-3 bg-gradient-to-b from-slate-950/80 via-slate-950/35 to-transparent pointer-events-none">
+        <header className="fixed top-0 inset-x-0 z-30 flex items-center justify-between gap-3 px-5 py-3 bg-gradient-to-b from-slate-950/80 via-slate-950/35 to-transparent pointer-events-none">
           {/* Zone 1: Single Wordmark */}
           <a
             href="#clock"
@@ -220,15 +254,63 @@ export default function App() {
             }}
             className="pointer-events-auto font-display text-base font-bold tracking-tight text-slate-100/95 whitespace-nowrap shrink-0"
           >
-            {isGalaxy
+            {isBlackhole
+              ? '2.718 Singularity Horizon'
+              : isRaindrop
+              ? '2.718 Raindrop Terrarium'
+              : isAurora
+              ? '2.718 Aurora Sanctuary'
+              : isGalaxy
               ? '2.718 Stardust Galaxy'
               : isAbyssal
               ? '2.718 Abyssal Garden'
               : 'Napier 2.718 Clock'}
           </a>
 
-          {/* Zone 2: 3-World & Typography Switcher Links */}
-          <nav className="hidden md:flex items-center gap-5 text-xs font-medium text-slate-300/85 pointer-events-auto">
+          {/* Zone 2: 6-World & Typography Switcher Links */}
+          <nav className="hidden md:flex items-center gap-3 text-xs font-medium text-slate-300/85 pointer-events-auto overflow-x-auto">
+            <a
+              href="#blackhole"
+              onClick={(e) => {
+                e.preventDefault();
+                handleSwitchMode('blackhole');
+              }}
+              className={`transition-colors whitespace-nowrap shrink-0 hover:text-white ${
+                isBlackhole
+                  ? 'text-amber-300 underline underline-offset-4 font-semibold'
+                  : ''
+              }`}
+            >
+              🕳️ ブラックホール (3D)
+            </a>
+            <a
+              href="#raindrop"
+              onClick={(e) => {
+                e.preventDefault();
+                handleSwitchMode('raindrop');
+              }}
+              className={`transition-colors whitespace-nowrap shrink-0 hover:text-white ${
+                isRaindrop
+                  ? 'text-emerald-300 underline underline-offset-4 font-semibold'
+                  : ''
+              }`}
+            >
+              🌧️ 琥珀雨の温室 (3D)
+            </a>
+            <a
+              href="#aurora"
+              onClick={(e) => {
+                e.preventDefault();
+                handleSwitchMode('aurora');
+              }}
+              className={`transition-colors whitespace-nowrap shrink-0 hover:text-white ${
+                isAurora
+                  ? 'text-teal-300 underline underline-offset-4 font-semibold'
+                  : ''
+              }`}
+            >
+              ❄️ 極夜オーロラ (3D)
+            </a>
             <a
               href="#galaxy"
               onClick={(e) => {
@@ -265,39 +347,11 @@ export default function App() {
               }}
               className={`transition-colors whitespace-nowrap shrink-0 hover:text-white ${
                 isBonfire
-                  ? 'text-amber-300 underline underline-offset-4 font-semibold'
+                  ? 'text-orange-300 underline underline-offset-4 font-semibold'
                   : ''
               }`}
             >
               🔥 焚き火時計
-            </a>
-            <a
-              href="#sans"
-              onClick={(e) => {
-                e.preventDefault();
-                setClockState((p) => ({ ...p, clockFont: 'sans' }));
-              }}
-              className={`transition-colors whitespace-nowrap shrink-0 hover:text-white ${
-                clockState.clockFont === 'sans'
-                  ? 'text-white underline underline-offset-4'
-                  : ''
-              }`}
-            >
-              モダン文字盤
-            </a>
-            <a
-              href="#serif"
-              onClick={(e) => {
-                e.preventDefault();
-                setClockState((p) => ({ ...p, clockFont: 'serif' }));
-              }}
-              className={`transition-colors whitespace-nowrap shrink-0 hover:text-white ${
-                clockState.clockFont === 'serif'
-                  ? 'text-white underline underline-offset-4'
-                  : ''
-              }`}
-            >
-              灯台セリフ体
             </a>
             <a
               href="#source"
@@ -317,7 +371,11 @@ export default function App() {
               type="button"
               onClick={handleDownloadHtml}
               className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-950 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-lg ${
-                isGalaxy
+                isBlackhole
+                  ? 'bg-amber-300 hover:bg-amber-200'
+                  : isRaindrop || isAurora
+                  ? 'bg-emerald-300 hover:bg-emerald-200'
+                  : isGalaxy
                   ? 'bg-violet-300 hover:bg-violet-200'
                   : isAbyssal
                   ? 'bg-cyan-300 hover:bg-cyan-200'
@@ -326,7 +384,13 @@ export default function App() {
             >
               <Download className="w-3.5 h-3.5" />
               <span>
-                {isGalaxy
+                {isBlackhole
+                  ? '事象地平HTMLを保存'
+                  : isRaindrop
+                  ? '雨温室HTMLを保存'
+                  : isAurora
+                  ? 'オーロラHTMLを保存'
+                  : isGalaxy
                   ? '銀河HTMLを保存'
                   : isAbyssal
                   ? '水槽HTMLを保存'
@@ -337,9 +401,45 @@ export default function App() {
         </header>
       )}
 
-      {/* Full-Viewport Stage: Stardust Galaxy OR Abyssal Aquarium OR Bonfire Clock */}
+      {/* Full-Viewport Stage: 6 Worlds */}
       <main className="w-full h-full flex-1">
-        {isGalaxy ? (
+        {isBlackhole ? (
+          <BlackHoleSingularityCanvas
+            state={clockState}
+            resetSignal={resetSignal}
+            uiHidden={uiHidden}
+            onToggleUiHidden={() => {
+              setUiHidden((prev) => !prev);
+              setIsDrawerOpen(false);
+            }}
+            onChangeState={setClockState}
+            canvasRefOut={canvasElementRef}
+          />
+        ) : isRaindrop ? (
+          <RaindropTerrariumCanvas
+            state={clockState}
+            resetSignal={resetSignal}
+            uiHidden={uiHidden}
+            onToggleUiHidden={() => {
+              setUiHidden((prev) => !prev);
+              setIsDrawerOpen(false);
+            }}
+            onChangeState={setClockState}
+            canvasRefOut={canvasElementRef}
+          />
+        ) : isAurora ? (
+          <AuroraSanctuaryCanvas
+            state={clockState}
+            resetSignal={resetSignal}
+            uiHidden={uiHidden}
+            onToggleUiHidden={() => {
+              setUiHidden((prev) => !prev);
+              setIsDrawerOpen(false);
+            }}
+            onChangeState={setClockState}
+            canvasRefOut={canvasElementRef}
+          />
+        ) : isGalaxy ? (
           <StardustGalaxyCanvas
             state={clockState}
             resetSignal={resetSignal}
@@ -380,8 +480,44 @@ export default function App() {
       {/* Sleek Bottom Floating Ambient Dock (Hides completely for iPad always-on display) */}
       {!uiHidden && (
         <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3 py-2 rounded-2xl bg-slate-950/75 border border-white/10 backdrop-blur-xl shadow-2xl max-w-[95vw] overflow-x-auto">
-          {/* 1. 3-World Compact Switcher Pills */}
+          {/* 1. 6-World Compact Switcher Pills */}
           <div className="flex items-center gap-1 p-0.5 rounded-xl bg-slate-900/90 border border-slate-800 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleSwitchMode('blackhole')}
+              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                isBlackhole
+                  ? 'bg-amber-500/25 text-amber-200 border border-amber-400/50'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Orbit className="w-3.5 h-3.5 text-amber-300" />
+              <span>ブラックホール</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSwitchMode('raindrop')}
+              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                isRaindrop
+                  ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/50'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <CloudRain className="w-3.5 h-3.5 text-emerald-300" />
+              <span>琥珀雨の温室</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSwitchMode('aurora')}
+              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                isAurora
+                  ? 'bg-teal-500/25 text-teal-200 border border-teal-400/50'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Snowflake className="w-3.5 h-3.5 text-teal-300" />
+              <span>極夜オーロラ</span>
+            </button>
             <button
               type="button"
               onClick={() => handleSwitchMode('galaxy')}
@@ -420,8 +556,95 @@ export default function App() {
             </button>
           </div>
 
-          {/* 2. Signature Ambient Sound Toggle (Galaxy Melody / Abyssal Ocean / Bonfire Crackle) */}
-          {isGalaxy ? (
+          {/* 2. Signature Ambient Sound Toggle */}
+          {isBlackhole ? (
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.unlockAudio();
+                setClockState((p) => ({
+                  ...p,
+                  soundEnabled: true,
+                  blackholeSound: !p.blackholeSound,
+                  raindropSound: false,
+                  auroraSound: false,
+                  galaxySound: false,
+                  abyssalSound: false,
+                  bonfireSound: false,
+                }));
+              }}
+              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                clockState.blackholeSound
+                  ? 'bg-amber-500/25 text-amber-100 border-amber-400/60'
+                  : 'bg-slate-900/80 text-slate-300 border-slate-800 hover:text-white'
+              }`}
+            >
+              <Orbit className="w-3.5 h-3.5 text-amber-300" />
+              <span>
+                {clockState.blackholeSound
+                  ? '重力波と光子球メロディ: ON'
+                  : '重力波と光子球メロディを鳴らす'}
+              </span>
+            </button>
+          ) : isRaindrop ? (
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.unlockAudio();
+                setClockState((p) => ({
+                  ...p,
+                  soundEnabled: true,
+                  raindropSound: !p.raindropSound,
+                  blackholeSound: false,
+                  auroraSound: false,
+                  galaxySound: false,
+                  abyssalSound: false,
+                  bonfireSound: false,
+                }));
+              }}
+              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                clockState.raindropSound
+                  ? 'bg-emerald-500/25 text-emerald-100 border-emerald-400/60'
+                  : 'bg-slate-900/80 text-slate-300 border-slate-800 hover:text-white'
+              }`}
+            >
+              <CloudRain className="w-3.5 h-3.5 text-amber-300" />
+              <span>
+                {clockState.raindropSound
+                  ? '雨音と水琴オルゴール: ON'
+                  : '雨音と水琴オルゴールを鳴らす'}
+              </span>
+            </button>
+          ) : isAurora ? (
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.unlockAudio();
+                setClockState((p) => ({
+                  ...p,
+                  soundEnabled: true,
+                  auroraSound: !p.auroraSound,
+                  blackholeSound: false,
+                  raindropSound: false,
+                  galaxySound: false,
+                  abyssalSound: false,
+                  bonfireSound: false,
+                }));
+              }}
+              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                clockState.auroraSound
+                  ? 'bg-emerald-500/25 text-emerald-100 border-emerald-400/60'
+                  : 'bg-slate-900/80 text-slate-300 border-slate-800 hover:text-white'
+              }`}
+            >
+              <Wind className="w-3.5 h-3.5 text-emerald-300" />
+              <span>
+                {clockState.auroraSound
+                  ? '風と氷ハープ: ON'
+                  : '風と氷ハープを鳴らす'}
+              </span>
+            </button>
+          ) : isGalaxy ? (
             <button
               type="button"
               onClick={() => {
@@ -430,6 +653,9 @@ export default function App() {
                   ...p,
                   soundEnabled: true,
                   galaxySound: !p.galaxySound,
+                  blackholeSound: false,
+                  raindropSound: false,
+                  auroraSound: false,
                   abyssalSound: false,
                   bonfireSound: false,
                 }));
@@ -456,6 +682,9 @@ export default function App() {
                   ...p,
                   soundEnabled: true,
                   abyssalSound: !p.abyssalSound,
+                  blackholeSound: false,
+                  raindropSound: false,
+                  auroraSound: false,
                   galaxySound: false,
                   bonfireSound: false,
                 }));
@@ -480,6 +709,9 @@ export default function App() {
                   ...p,
                   soundEnabled: true,
                   bonfireSound: !p.bonfireSound,
+                  blackholeSound: false,
+                  raindropSound: false,
+                  auroraSound: false,
                   abyssalSound: false,
                   galaxySound: false,
                 }));
@@ -538,13 +770,19 @@ export default function App() {
             onClick={() => setIsDrawerOpen((prev) => !prev)}
             className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               isDrawerOpen
-                ? 'bg-slate-800 text-violet-300 border-violet-400/50'
+                ? 'bg-slate-800 text-amber-300 border-amber-400/50'
                 : 'bg-slate-900/80 text-slate-200 border-slate-800 hover:bg-slate-800'
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
             <span>
-              {isGalaxy
+              {isBlackhole
+                ? '事象地平・重力レンズ調整'
+                : isRaindrop
+                ? '温室・雨音の調整'
+                : isAurora
+                ? 'オーロラ・音の調整'
+                : isGalaxy
                 ? '銀河・音の調整'
                 : isAbyssal
                 ? '水槽・音の調整'
