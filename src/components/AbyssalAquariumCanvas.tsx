@@ -257,6 +257,8 @@ export const AbyssalAquariumCanvas: React.FC<AbyssalAquariumCanvasProps> = ({
 
   useEffect(() => {
     stateRef.current = state;
+    soundEngine.setAuroraSound(false);
+    soundEngine.setGalaxySound(false);
     soundEngine.setAbyssalSound(state.soundEnabled && state.abyssalSound);
     soundEngine.setBonfireSound(state.soundEnabled && state.bonfireSound);
     soundEngine.setAbyssalDepthTone(state.abyssalDepthTone);

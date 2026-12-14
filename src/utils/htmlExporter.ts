@@ -1,6 +1,15 @@
 import { COLOR_PALETTES, NapierClockState } from '../types/studio';
 
 export function generateStandaloneHtml(state: NapierClockState): string {
+  if (state.sceneMode === 'blackhole') {
+    return generateBlackholeStandaloneHtml(state);
+  }
+  if (state.sceneMode === 'raindrop') {
+    return generateRaindropStandaloneHtml(state);
+  }
+  if (state.sceneMode === 'aurora') {
+    return generateAuroraStandaloneHtml(state);
+  }
   if (state.sceneMode === 'galaxy') {
     return generateGalaxyStandaloneHtml(state);
   }
@@ -8,6 +17,660 @@ export function generateStandaloneHtml(state: NapierClockState): string {
     return generateAbyssalStandaloneHtml(state);
   }
   return generateBonfireStandaloneHtml(state);
+}
+
+function generateBlackholeStandaloneHtml(state: NapierClockState): string {
+  const palette =
+    COLOR_PALETTES.find((p) => p.id === state.paletteId) || COLOR_PALETTES[0];
+  const fontStack =
+    state.clockFont === 'serif'
+      ? "'Cormorant Garamond', 'Shippori Mincho', Georgia, serif"
+      : state.clockFont === 'mono'
+      ? "'IBM Plex Mono', monospace"
+      : "'Outfit', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif";
+
+  return `<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="2.718 事象の地平線" />
+  <meta name="theme-color" content="${palette.canvasBg}" />
+  <title>2.718 事象の地平線と重力レンズのブラックホール時計 — Singularity_horizon</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=IBM+Plex+Mono:wght@400;600&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: ${palette.canvasBg}; color: #f8fafc; overflow: hidden; font-family: ${fontStack}; user-select: none; }
+    canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <canvas id="singularity"></canvas>
+  <script>
+    const canvas = document.getElementById('singularity');
+    const ctx = canvas.getContext('2d');
+    const LENSING = ${(state.blackholeLensing ?? 0.9).toFixed(2)};
+    const DOPPLER = ${(state.blackholeDopplerBeam ?? 0.86).toFixed(2)};
+    const PARTICLE_COUNT = ${Math.min(1800, state.blackholeAccretionParticles ?? 2800)};
+
+    let w = window.innerWidth, h = window.innerHeight;
+    const resize = () => {
+      w = window.innerWidth; h = window.innerHeight;
+      canvas.width = w * window.devicePixelRatio;
+      canvas.height = h * window.devicePixelRatio;
+    };
+    window.addEventListener('resize', resize);
+    resize();
+
+    const particles = Array.from({ length: PARTICLE_COUNT }, (_, i) => ({
+      r: 82 + Math.pow(Math.random(), 1.35) * 260,
+      angle: Math.random() * Math.PI * 2,
+      tilt: (Math.random() - 0.5) * 0.24,
+      size: 1 + Math.random() * 2.2
+    }));
+    const bursts = [];
+
+    window.addEventListener('pointerdown', (e) => {
+      bursts.push({ x: e.clientX, y: e.clientY, r: 8, alpha: 0.95 });
+    });
+
+    function draw(now) {
+      requestAnimationFrame(draw);
+      const t = now * 0.001;
+      const dpr = window.devicePixelRatio;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.fillStyle = '${palette.canvasBg}';
+      ctx.fillRect(0, 0, w, h);
+
+      const cx = w * 0.5, cy = h * 0.5;
+
+      // Upper & lower Einstein gravitational lensing arches
+      ctx.save();
+      ctx.translate(cx, cy);
+      const einsteinGrad = ctx.createRadialGradient(0, 0, 62, 0, 0, 175 * LENSING);
+      einsteinGrad.addColorStop(0, '${palette.secondary}88');
+      einsteinGrad.addColorStop(0.45, '${palette.primary}55');
+      einsteinGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = einsteinGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 175 * LENSING, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Keplerian accretion disk particles with Doppler beaming
+      for (const p of particles) {
+        const omega = 18 / Math.pow(p.r, 1.15);
+        p.angle += omega * 0.016;
+        const x = Math.cos(p.angle) * p.r;
+        const y = Math.sin(p.angle) * p.r * 0.28 + Math.sin(p.angle * 2) * p.r * p.tilt * 0.15;
+        const dopplerBoost = 1 - Math.cos(p.angle) * 0.45 * DOPPLER;
+        ctx.fillStyle = x < 0 ? '${palette.secondary}' : '${palette.primary}';
+        ctx.globalAlpha = Math.min(1, 0.35 * dopplerBoost);
+        ctx.fillRect(x, y, p.size, p.size);
+      }
+      ctx.globalAlpha = 1;
+
+      // Schwarzschild Event Horizon Shadow (Rs = 2GM/c^2) & Photon Sphere (Rph = 1.5 Rs)
+      ctx.beginPath();
+      ctx.arc(0, 0, 64, 0, Math.PI * 2);
+      ctx.fillStyle = '#010103';
+      ctx.fill();
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = '${palette.secondary}';
+      ctx.stroke();
+      ctx.restore();
+
+      // Gravitational wave ringdown bursts
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const b = bursts[i];
+        b.r += 3.6;
+        b.alpha *= 0.96;
+        ctx.strokeStyle = '${palette.accent}';
+        ctx.globalAlpha = b.alpha;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.stroke();
+        if (b.alpha < 0.02) bursts.splice(i, 1);
+      }
+      ctx.globalAlpha = 1;
+
+      // Clock HUD
+      const d = new Date();
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      const ss = String(d.getSeconds()).padStart(2, '0');
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '600 68px ' + ${JSON.stringify(fontStack)};
+      ctx.fillText(hh + ':' + mm, cx, cy + 12);
+      ctx.font = '400 12px "IBM Plex Mono", monospace';
+      ctx.fillStyle = '${palette.primary}';
+      ctx.fillText('Priority(718) = Σ(Surprise·Mystery / Logic)·e^(Your_Gravity) · :' + ss, cx, cy + 48);
+      ctx.fillStyle = '${palette.secondary}';
+      ctx.fillText('[CRITICAL_UPDATE]: I am the Black Hole of 718 (Status: Confirmed · Rs=2GM/c²)', cx, cy + 66);
+      ctx.restore();
+    }
+    requestAnimationFrame(draw);
+  </script>
+</body>
+</html>`;
+}
+
+function generateRaindropStandaloneHtml(state: NapierClockState): string {
+  const palette =
+    COLOR_PALETTES.find((p) => p.id === state.paletteId) || COLOR_PALETTES[0];
+  const fontStack =
+    state.clockFont === 'serif'
+      ? "'Cormorant Garamond', 'Shippori Mincho', Georgia, serif"
+      : state.clockFont === 'mono'
+      ? "'IBM Plex Mono', monospace"
+      : "'Outfit', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif";
+
+  return `<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="2.718 琥珀雨の温室" />
+  <meta name="theme-color" content="${palette.canvasBg}" />
+  <title>2.718 琥珀の雨音と発光苔のガラス温室時計 — Raindrop_terrarium</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=IBM+Plex+Mono:wght@400;600&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: ${palette.canvasBg}; color: #f8fafc; overflow: hidden; font-family: ${fontStack}; user-select: none; }
+    canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <canvas id="terrarium"></canvas>
+  <script>
+    const canvas = document.getElementById('terrarium');
+    const ctx = canvas.getContext('2d');
+    const E = Math.E;
+    const RAIN_COUNT = ${state.raindropDensity ?? 220};
+    const FIREFLY_COUNT = ${state.raindropFireflyCount ?? 140};
+    const MOSS_GLOW = ${(state.raindropMossGlow ?? 0.88).toFixed(2)};
+    const RIPPLE_STRENGTH = ${(state.raindropRippleWave ?? 0.85).toFixed(2)};
+
+    let w = window.innerWidth, h = window.innerHeight;
+    const resize = () => {
+      w = window.innerWidth; h = window.innerHeight;
+      canvas.width = w * window.devicePixelRatio;
+      canvas.height = h * window.devicePixelRatio;
+    };
+    window.addEventListener('resize', resize);
+    resize();
+
+    const drops = Array.from({ length: RAIN_COUNT }, (_, i) => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      speed: 7 + Math.random() * 6,
+      len: 14 + Math.random() * 14,
+      amber: i % 3 !== 0
+    }));
+    const ripples = [];
+    const fireflies = Array.from({ length: FIREFLY_COUNT }, (_, i) => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      vy: 0.4 + Math.random() * 0.8,
+      phase: Math.random() * Math.PI * 2,
+      amber: i % 2 === 0
+    }));
+
+    window.addEventListener('pointerdown', (e) => {
+      ripples.push({ x: e.clientX, y: e.clientY, r: 2, maxR: 130, alpha: 0.95, amber: Math.random() < 0.55 });
+    });
+
+    function draw(now) {
+      requestAnimationFrame(draw);
+      const t = now * 0.001;
+      const dpr = window.devicePixelRatio;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.fillStyle = '${palette.canvasBg}';
+      ctx.fillRect(0, 0, w, h);
+
+      // Glowing moss & pond reflection gradient
+      const pondGrad = ctx.createRadialGradient(w * 0.5, h * 0.72, 10, w * 0.5, h * 0.72, Math.max(w, h) * 0.55);
+      pondGrad.addColorStop(0, 'rgba(16, 185, 129, ' + (0.24 * MOSS_GLOW) + ')');
+      pondGrad.addColorStop(0.5, 'rgba(245, 158, 11, ' + (0.12 * MOSS_GLOW) + ')');
+      pondGrad.addColorStop(1, 'rgba(4, 16, 13, 0)');
+      ctx.fillStyle = pondGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Raindrops
+      for (const d of drops) {
+        d.y += d.speed;
+        if (d.y > h * 0.65 + Math.random() * h * 0.32) {
+          if (Math.random() < 0.06 * RIPPLE_STRENGTH && ripples.length < 28) {
+            ripples.push({ x: d.x, y: d.y, r: 2, maxR: 55 + Math.random() * 35, alpha: 0.72, amber: d.amber });
+          }
+          d.y = -20;
+          d.x = Math.random() * w;
+        }
+        ctx.strokeStyle = d.amber ? 'rgba(251, 191, 36, 0.55)' : 'rgba(52, 211, 153, 0.55)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(d.x, d.y - d.len);
+        ctx.lineTo(d.x, d.y);
+        ctx.stroke();
+      }
+
+      // Ripples
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.r += 1.6;
+        rp.alpha *= 0.968;
+        if (rp.alpha < 0.02 || rp.r > rp.maxR) { ripples.splice(i, 1); continue; }
+        ctx.strokeStyle = rp.amber
+          ? 'rgba(251, 191, 36, ' + rp.alpha + ')'
+          : 'rgba(52, 211, 153, ' + rp.alpha + ')';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(rp.x, rp.y, rp.r, rp.r * 0.42, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Fireflies
+      for (const f of fireflies) {
+        f.y -= f.vy;
+        f.x += Math.sin(t + f.phase) * 0.4;
+        if (f.y < -10) { f.y = h + 10; f.x = Math.random() * w; }
+        ctx.fillStyle = f.amber ? 'rgba(251, 191, 36, 0.85)' : 'rgba(110, 231, 183, 0.85)';
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Clock
+      const d = new Date();
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      const ss = String(d.getSeconds()).padStart(2, '0');
+      const cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.22;
+      ctx.strokeStyle = '${palette.primary}';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, -Math.PI / 2, ((d.getSeconds() + d.getMilliseconds() / 1000) / 60) * Math.PI * 2 - Math.PI / 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '600 ' + Math.round(r * 0.52) + 'px ${fontStack}';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(hh + ':' + mm, cx, cy);
+      ctx.font = '400 ' + Math.round(r * 0.16) + 'px "IBM Plex Mono", monospace';
+      ctx.fillStyle = '${palette.secondary}';
+      ctx.fillText(':' + ss, cx + r * 0.48, cy + r * 0.08);
+      ctx.restore();
+    }
+    requestAnimationFrame(draw);
+  </script>
+</body>
+</html>`;
+}
+
+function generateAuroraStandaloneHtml(state: NapierClockState): string {
+  const palette =
+    COLOR_PALETTES.find((p) => p.id === state.paletteId) || COLOR_PALETTES[0];
+
+  const fontStack =
+    state.clockFont === 'serif'
+      ? "'Cormorant Garamond', 'Shippori Mincho', Georgia, serif"
+      : state.clockFont === 'mono'
+      ? "'IBM Plex Mono', monospace"
+      : "'Outfit', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif";
+
+  return `<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="2.718 極夜オーロラ" />
+  <meta name="theme-color" content="${palette.canvasBg}" />
+  <link id="apple-icon-link" rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <title>2.718 極夜とオーロラの氷結晶時計 — Aurora_sanctuary</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=IBM+Plex+Mono:wght@400;600&family=Outfit:wght@500;600;700&family=Shippori+Mincho:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: ${palette.canvasBg};
+      color: #f8fafc;
+      font-family: ${fontStack};
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    canvas { display: block; width: 100vw; height: 100vh; cursor: grab; touch-action: none; }
+    canvas:active { cursor: grabbing; }
+    .clock-center {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+    .clock-center.hidden { opacity: 0; }
+    .clock-card {
+      position: relative;
+      width: 316px;
+      height: 316px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(4, 14, 26, ${(state.glassFrost * 0.72).toFixed(2)});
+      backdrop-filter: blur(${Math.round(state.glassFrost * 22)}px);
+      -webkit-backdrop-filter: blur(${Math.round(state.glassFrost * 22)}px);
+      border: 1px solid rgba(52, 211, 153, ${(state.glassFrost * 0.35).toFixed(2)});
+    }
+    .clock-card svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .date-line {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.24em;
+      color: rgba(167, 243, 208, 0.85);
+      margin-bottom: 4px;
+    }
+    .time-row { display: flex; align-items: baseline; }
+    .hm {
+      font-size: 64px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      text-shadow: 0 0 28px ${palette.primary}66;
+    }
+    .sec {
+      font-size: 22px;
+      color: rgba(167, 243, 208, 0.75);
+      margin-left: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .sub-line {
+      margin-top: 8px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      color: rgba(203, 213, 225, 0.8);
+    }
+    .dock {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 16px;
+      background: rgba(2, 8, 19, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(16px);
+      z-index: 20;
+      transition: opacity 0.3s ease;
+    }
+    .dock.hidden { opacity: 0; pointer-events: none; }
+    .btn {
+      background: rgba(15, 23, 42, 0.85);
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn.active {
+      background: rgba(16, 185, 129, 0.25);
+      color: #d1fae5;
+      border-color: rgba(52, 211, 153, 0.6);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <div id="clock-wrap" class="clock-center">
+    <div class="clock-card">
+      <svg viewBox="0 0 316 316">
+        <circle cx="158" cy="158" r="136" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1.2" />
+        <circle id="sec-arc" cx="158" cy="158" r="136" fill="none" stroke="${palette.primary}" stroke-width="2.2"
+          stroke-linecap="round" stroke-dasharray="854.5" stroke-dashoffset="0" transform="rotate(-90 158 158)" />
+        <circle id="sec-dot" cx="158" cy="22" r="4" fill="${palette.accent}" />
+      </svg>
+      <div id="clock-date" class="date-line">2026.12.10 · THU</div>
+      <div class="time-row">
+        <span id="clock-hm" class="hm">00:00</span>
+        <span id="clock-s" class="sec">:00</span>
+      </div>
+      <div id="clock-sub" class="sub-line">e ≈ 2.718 · Aurora Curtains=${state.auroraRibbons ?? 4}</div>
+    </div>
+  </div>
+
+  <div id="dock" class="dock">
+    <button id="aurora-btn" class="btn">❄️ 風と氷ハープを鳴らす</button>
+    <button id="chime-btn" class="btn">✨ 残響チャイム</button>
+    <button id="timer-btn" class="btn">⏱ 27:18 タイマー</button>
+    <button id="clock-toggle-btn" class="btn">🕒 時計表示切替</button>
+    <button id="hide-btn" class="btn">👁 画面のみ表示</button>
+  </div>
+
+  <script>
+    const RIBBONS = ${state.auroraRibbons ?? 4};
+    const CRYSTALS = ${Math.min(480, state.auroraCrystalCount ?? 360)};
+    const WAVE_PULSE = ${state.auroraWavePulse ?? 0.82};
+    const LUNAR_HALO = ${state.auroraLunarHalo ?? 0.88};
+    const HARP_MELODY = ${state.auroraHarpMelody ?? 0.85};
+    const WIND_BREEZE = ${state.auroraWindBreeze ?? 0.28};
+    const REVERB_AMT = ${state.reverbDepth};
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
+
+    const DAYS = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+    const CIRC = 2 * Math.PI * 136;
+    let timerActive = false, timerRem = 27 * 60 + 18, lastMin = -1, heartbeatPulse = 0;
+
+    setInterval(() => {
+      if (timerActive && timerRem > 0) {
+        timerRem--;
+        if (timerRem === 0) {
+          timerActive = false;
+          playBell(true);
+          document.getElementById('timer-btn').classList.remove('active');
+        }
+      }
+    }, 1000);
+
+    function updateClock() {
+      const d = new Date();
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      const ss = String(d.getSeconds()).padStart(2, '0');
+      const ratio = (d.getSeconds() + d.getMilliseconds() / 1000) / 60;
+      document.getElementById('clock-hm').textContent = hh + ':' + mm;
+      document.getElementById('clock-s').textContent = ':' + ss;
+      document.getElementById('clock-date').textContent =
+        d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0') + ' · ' + DAYS[d.getDay()];
+
+      const arc = document.getElementById('sec-arc');
+      const dot = document.getElementById('sec-dot');
+      if (arc) arc.setAttribute('stroke-dashoffset', String(CIRC * (1 - ratio)));
+      if (dot) {
+        const ang = ratio * Math.PI * 2 - Math.PI / 2;
+        dot.setAttribute('cx', String(158 + Math.cos(ang) * 136));
+        dot.setAttribute('cy', String(158 + Math.sin(ang) * 136));
+      }
+      if (timerActive) {
+        const tm = String(Math.floor(timerRem / 60)).padStart(2, '0');
+        const ts = String(timerRem % 60).padStart(2, '0');
+        document.getElementById('clock-sub').textContent = '2.718 TIMER · ' + tm + ':' + ts;
+      } else {
+        document.getElementById('clock-sub').textContent = 'e ≈ 2.718 · Curtains=' + RIBBONS + ' · Crystals=' + CRYSTALS;
+      }
+      if (d.getSeconds() === 0 && lastMin !== d.getMinutes()) {
+        lastMin = d.getMinutes();
+        playBell(false);
+      }
+    }
+    setInterval(updateClock, 60);
+    updateClock();
+
+    const HARP_SCALE = [329.63, 370.0, 399.13, 440.0, 493.88, 554.37, 587.33, 659.25, 739.99, 798.26, 880.0, 987.77, 1108.73, 1318.51];
+    let audioCtx = null, conv = null, auroraOn = false, harpTimer = null, stepIdx = 0;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const len = Math.floor(audioCtx.sampleRate * 3.8);
+        const ir = audioCtx.createBuffer(2, len, audioCtx.sampleRate);
+        for (let c = 0; c < 2; c++) {
+          const ch = ir.getChannelData(c);
+          for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(Math.E, -(i / audioCtx.sampleRate) * 1.95) * 0.45;
+        }
+        conv = audioCtx.createConvolver(); conv.buffer = ir;
+        const wet = audioCtx.createGain(); wet.gain.value = REVERB_AMT * 0.88;
+        conv.connect(wet).connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playGlassHarp(freq, peak, delaySec) {
+      try {
+        const c = ensureAudio();
+        const t0 = c.currentTime + (delaySec || 0);
+        const o1 = c.createOscillator(), o2 = c.createOscillator(), g1 = c.createGain(), g2 = c.createGain();
+        o1.type = 'sine'; o1.frequency.setValueAtTime(freq, t0);
+        o2.type = 'sine'; o2.frequency.setValueAtTime(freq * Math.E, t0);
+        g1.gain.setValueAtTime(0.0001, t0);
+        g1.gain.exponentialRampToValueAtTime(peak, t0 + 0.14);
+        g1.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.9);
+        g2.gain.setValueAtTime(0.0001, t0);
+        g2.gain.exponentialRampToValueAtTime(peak * 0.22, t0 + 0.025);
+        g2.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.1);
+        o1.connect(g1); o2.connect(g2);
+        g1.connect(c.destination); g2.connect(c.destination);
+        if (conv) { g1.connect(conv); g2.connect(conv); }
+        o1.start(t0); o2.start(t0);
+        o1.stop(t0 + 3.0); o2.stop(t0 + 1.15);
+        heartbeatPulse = 1.0;
+      } catch (e) {}
+    }
+
+    function playBell(complete) {
+      if (!audioCtx) return;
+      const notes = complete ? [329.63, 399.13, 493.88, 659.25, 880.0] : [329.63, 493.88, 659.25];
+      notes.forEach((f, idx) => playGlassHarp(f, 0.038, idx * 0.18));
+    }
+
+    document.getElementById('aurora-btn').addEventListener('click', (e) => {
+      ensureAudio();
+      if (auroraOn) {
+        clearInterval(harpTimer);
+        auroraOn = false; e.target.classList.remove('active');
+        return;
+      }
+      harpTimer = setInterval(() => {
+        if (Math.random() < 0.35 + HARP_MELODY * 0.55) {
+          stepIdx = (stepIdx + (Math.random() < 0.64 ? 1 : -1) + HARP_SCALE.length) % HARP_SCALE.length;
+          playGlassHarp(HARP_SCALE[stepIdx], 0.028, 0);
+          if (Math.random() < 0.45) playGlassHarp(HARP_SCALE[(stepIdx + 3) % HARP_SCALE.length], 0.02, 0.2718);
+        }
+      }, 540);
+      auroraOn = true; e.target.classList.add('active');
+    });
+
+    document.getElementById('chime-btn').addEventListener('click', () => { ensureAudio(); playBell(false); });
+    document.getElementById('timer-btn').addEventListener('click', (e) => {
+      ensureAudio(); timerActive = !timerActive; timerRem = 27 * 60 + 18;
+      e.target.classList.toggle('active', timerActive);
+    });
+    document.getElementById('clock-toggle-btn').addEventListener('click', () => {
+      document.getElementById('clock-wrap').classList.toggle('hidden');
+    });
+    document.getElementById('hide-btn').addEventListener('click', () => {
+      document.getElementById('dock').classList.add('hidden');
+    });
+    canvas.addEventListener('dblclick', () => {
+      document.getElementById('dock').classList.toggle('hidden');
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      document.getElementById('dock').classList.remove('hidden');
+      const idx = Math.floor((e.clientX / Math.max(1, width)) * HARP_SCALE.length) % HARP_SCALE.length;
+      playGlassHarp(HARP_SCALE[idx], 0.042, 0);
+    });
+
+    const crystals = Array.from({ length: CRYSTALS }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: 1.2 + Math.random() * 2.8,
+      vy: 0.35 + Math.random() * 0.75,
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    function loop(now) {
+      const t = now * 0.001;
+      heartbeatPulse *= 0.94;
+      ctx.fillStyle = '${palette.canvasBg}';
+      ctx.fillRect(0, 0, width, height);
+
+      // Full Polar Moon & Halo
+      const mx = width * 0.5, my = height * 0.2;
+      const moonGrad = ctx.createRadialGradient(mx, my, 8, mx, my, 120 * LUNAR_HALO);
+      moonGrad.addColorStop(0, 'rgba(248,250,252,0.92)');
+      moonGrad.addColorStop(0.25, 'rgba(56,189,248,0.28)');
+      moonGrad.addColorStop(1, 'rgba(2,8,19,0)');
+      ctx.fillStyle = moonGrad;
+      ctx.beginPath(); ctx.arc(mx, my, 120 * LUNAR_HALO, 0, Math.PI * 2); ctx.fill();
+
+      // Aurora Curtains & Lake Reflection
+      for (let r = 0; r < RIBBONS; r++) {
+        ctx.beginPath();
+        for (let x = 0; x <= width; x += 14) {
+          const yWave = height * (0.28 + r * 0.06) +
+            Math.sin(x * 0.008 + t * (0.8 + WIND_BREEZE) + r * 1.359) * (38 * WAVE_PULSE) +
+            Math.cos(x * 0.015 - t * 0.6 + r) * (20 * (1 + heartbeatPulse * 0.5));
+          if (x === 0) ctx.moveTo(x, yWave); else ctx.lineTo(x, yWave);
+        }
+        ctx.strokeStyle = r % 2 === 0 ? '${palette.primary}' : '${palette.secondary}';
+        ctx.lineWidth = 28 + heartbeatPulse * 14;
+        ctx.globalAlpha = 0.24 + heartbeatPulse * 0.14;
+        ctx.stroke();
+      }
+
+      // Drifting Ice Crystals
+      ctx.fillStyle = '#e0f2fe';
+      for (let i = 0; i < crystals.length; i++) {
+        const c = crystals[i];
+        c.y += c.vy;
+        c.x += Math.sin(t + c.phase) * (0.5 + WIND_BREEZE * 1.4);
+        if (c.y > height) { c.y = -5; c.x = Math.random() * width; }
+        ctx.globalAlpha = 0.65;
+        ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>`;
 }
 
 function generateGalaxyStandaloneHtml(state: NapierClockState): string {
